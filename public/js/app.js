@@ -228,12 +228,131 @@
     }
   }
 
+  async function handleContact(form) {
+    if (form.dataset.busy === 'true') return;
+    clearFormErrors(form);
+    const el = form.elements;
+    const name = el.name.value.trim();
+    const email = el.email.value.trim().toLowerCase();
+    const text = el.text.value.trim();
+    const fields = {};
+
+    if (name.length < 2 || name.length > 60) fields.name = 'Имя от 2 до 60 символов';
+    if (!AT.utils.isEmail(email)) fields.email = 'Некорректный email';
+    if (text.length < 10 || text.length > 1000) fields.text = 'Сообщение от 10 до 1000 символов';
+
+    if (Object.keys(fields).length > 0) {
+      Object.entries(fields).forEach(([key, message]) => setFieldError(form, key, message));
+      focusFirstError(form);
+      return;
+    }
+
+    const submit = form.querySelector('[type="submit"]');
+    form.dataset.busy = 'true';
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Отправляем...';
+    }
+
+    try {
+      await AT.api.sendMessage({ name, email, text });
+      form.hidden = true;
+      const success = document.getElementById('contact-success');
+      if (success) {
+        success.hidden = false;
+        const heading = success.querySelector('h2');
+        if (heading) heading.focus();
+      }
+      AT.ui.toast('Сообщение сохранено', 'success');
+    } catch (error) {
+      if (error instanceof AT.api.ApiError && error.fields) {
+        Object.entries(error.fields).forEach(([key, message]) => {
+          setFieldError(form, key, message);
+        });
+        focusFirstError(form);
+      }
+      showFormAlert(form, error.message || 'Не удалось отправить сообщение');
+      AT.ui.toast(error.message || 'Не удалось отправить сообщение', 'error');
+    } finally {
+      delete form.dataset.busy;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Отправить сообщение';
+      }
+    }
+  }
+
+  function handleSeller(form) {
+    clearFormErrors(form);
+    const el = form.elements;
+    const option = el.productId.selectedOptions[0];
+    const fields = {};
+    const rawWas = el.was.value.trim();
+    const rawLeft = el.left.value.trim();
+    const was = Number(rawWas);
+    const left = Number(rawLeft);
+
+    if (!option) fields.productId = 'Выберите вещь';
+    if (rawWas === '' || !Number.isInteger(was) || was < 0 || was > 10000) {
+      fields.was = 'Целое число от 0 до 10 000';
+    }
+    if (rawLeft === '' || !Number.isInteger(left) || left < 0 || left > 10000) {
+      fields.left = 'Целое число от 0 до 10 000';
+    }
+    if (!fields.was && !fields.left && left > was) {
+      fields.left = 'Осталось не может быть больше, чем было';
+    }
+
+    const result = document.getElementById('seller-result');
+    if (Object.keys(fields).length > 0) {
+      Object.entries(fields).forEach(([key, message]) => setFieldError(form, key, message));
+      focusFirstError(form);
+      if (result) {
+        result.innerHTML = '<p class="note">Исправьте поля и попробуйте снова.</p>';
+      }
+      return;
+    }
+
+    const price = Number(option.dataset.price);
+    const title = option.dataset.title;
+    const sold = was - left;
+    const revenue = sold * price;
+
+    if (result) {
+      result.innerHTML = `<div class="calc-result__row">
+        <p class="calc-result__label">Ушло со склада</p>
+        <p class="calc-result__value">${sold} шт.</p>
+      </div>
+      <div class="calc-result__row">
+        <p class="calc-result__label">Выручка по цене «${AT.utils.escapeHtml(title)}»</p>
+        <p class="calc-result__value">${AT.utils.formatPrice(revenue)}</p>
+      </div>
+      <p class="note">Расчёт по цене из каталога. Ничего не сохраняется.</p>`;
+      result.classList.remove('calc-result--in');
+      void result.offsetWidth;
+      result.classList.add('calc-result--in');
+    }
+  }
+
   async function handleAction(element) {
     if (!element || element.disabled) return;
     const action = element.dataset.action;
 
     if (action === 'retry') {
       await render();
+      return;
+    }
+
+    if (action === 'contact-again') {
+      const form = document.querySelector('[data-form="contacts"]');
+      const success = document.getElementById('contact-success');
+      if (form) {
+        form.hidden = false;
+        form.reset();
+        clearFormErrors(form);
+        if (form.elements.name) form.elements.name.focus();
+      }
+      if (success) success.hidden = true;
       return;
     }
 
@@ -317,6 +436,22 @@
           console.error(error);
           AT.ui.toast('Не удалось оформить заказ', 'error');
         });
+        return;
+      }
+      if (form.dataset.form === 'contacts') {
+        handleContact(form).catch((error) => {
+          console.error(error);
+          AT.ui.toast('Не удалось отправить сообщение', 'error');
+        });
+        return;
+      }
+      if (form.dataset.form === 'seller') {
+        try {
+          handleSeller(form);
+        } catch (error) {
+          console.error(error);
+          AT.ui.toast('Не удалось посчитать', 'error');
+        }
       }
     });
   }

@@ -833,6 +833,10 @@
   align-items: start;
 }
 
+.about-grid .rules__block {
+  margin-top: 28px;
+}
+
 .prose p {
   max-width: 66ch;
   margin-bottom: 16px;
@@ -874,6 +878,10 @@
 
 .contact-form .field + .field {
   margin-top: 14px;
+}
+
+.contact-form .form-alert {
+  margin-bottom: 18px;
 }
 
 .contact-form .btn {
@@ -918,6 +926,10 @@
 
 .calc .field + .field {
   margin-top: 14px;
+}
+
+.calc .form-alert {
+  margin-bottom: 14px;
 }
 
 .calc .btn {
