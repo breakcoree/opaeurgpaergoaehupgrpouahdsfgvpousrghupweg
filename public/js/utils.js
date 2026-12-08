@@ -1,0 +1,76 @@
+window.AT = window.AT || {};
+
+AT.utils = (function () {
+  const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+  const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function formatPrice(value) {
+    return `${money.format(Number(value) || 0)} ₽`;
+  }
+
+  function formatDate(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return dateFormat.format(date);
+  }
+
+  function plural(number, forms) {
+    const abs = Math.abs(Number(number)) % 100;
+    const last = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (last > 1 && last < 5) return forms[1];
+    if (last === 1) return forms[0];
+    return forms[2];
+  }
+
+  function debounce(fn, ms = 250) {
+    let timer;
+    return function debounced(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), ms);
+    };
+  }
+
+  function icon(name, className = 'icon') {
+    return `<svg class="${className}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  }
+
+  function normalizePhone(value) {
+    const digits = String(value ?? '').replace(/\D/g, '');
+    if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+      return `+7${digits.slice(1)}`;
+    }
+    if (digits.length === 10) return `+7${digits}`;
+    return null;
+  }
+
+  function isEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value ?? ''));
+  }
+
+  return {
+    escapeHtml,
+    formatPrice,
+    formatDate,
+    plural,
+    debounce,
+    icon,
+    normalizePhone,
+    isEmail,
+  };
+})();
