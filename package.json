@@ -1,0 +1,19 @@
+{
+  "name": "avitotype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Учебный проект: магазин архивного стритвира AvitoType",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "reset": "node server/reset.js",
+    "backup": "node server/backup.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
