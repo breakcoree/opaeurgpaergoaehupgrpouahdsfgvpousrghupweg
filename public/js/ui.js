@@ -10,7 +10,7 @@ AT.ui = (function () {
     document.documentElement.dataset.theme = value;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', value === 'light' ? '#F3EFE7' : '#0B0B0C');
+      meta.setAttribute('content', value === 'light' ? '#F2EEE3' : '#111110');
     }
     const button = byId('theme-toggle');
     if (button) {
@@ -98,9 +98,12 @@ AT.ui = (function () {
       button.setAttribute('aria-label', 'Закрыть меню');
     }
     if (text) text.textContent = 'Закрыть';
+    const firstLink = document.querySelector('#site-nav a');
+    if (firstLink) firstLink.focus();
   }
 
-  function closeMenu() {
+  function closeMenu(returnFocus = false) {
+    const wasOpen = menuOpen;
     menuOpen = false;
     document.body.removeAttribute('data-menu');
     const button = byId('menu-toggle');
@@ -110,10 +113,11 @@ AT.ui = (function () {
       button.setAttribute('aria-label', 'Меню');
     }
     if (text) text.textContent = 'Меню';
+    if (wasOpen && returnFocus && button) button.focus();
   }
 
   function toggleMenu() {
-    if (menuOpen) closeMenu();
+    if (menuOpen) closeMenu(true);
     else openMenu();
   }
 
@@ -143,19 +147,19 @@ AT.ui = (function () {
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeMenu();
+      if (event.key === 'Escape') closeMenu(true);
     });
 
     document.addEventListener('click', (event) => {
       if (menuOpen && !event.target.closest('.site-header')) {
-        closeMenu();
+        closeMenu(true);
       }
     });
 
     document.addEventListener('at:store', updateCounts);
 
     document.querySelectorAll('.site-nav a, .footer-nav a').forEach((link) => {
-      link.addEventListener('click', closeMenu);
+      link.addEventListener('click', () => closeMenu());
     });
 
     window.addEventListener('resize', () => {

@@ -151,7 +151,7 @@ AT.store = (function () {
   }
 
   function getTheme() {
-    return readRaw(KEYS.theme) === 'light' ? 'light' : 'dark';
+    return readRaw(KEYS.theme) === 'dark' ? 'dark' : 'light';
   }
 
   function setTheme(theme) {

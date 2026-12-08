@@ -15,6 +15,7 @@ AT.views.home = async function home() {
 
   const hero = items[0];
   const available = items.filter((product) => product.status === 'available').length;
+  const sold = items.length - available;
   const heroStatus = hero.status === 'sold' ? ' · продано' : '';
   const cards = items.map(AT.views.productCard).join('');
   const conditions = ['A', 'B', 'C'].map((code) => {
@@ -38,7 +39,7 @@ AT.views.home = async function home() {
             <a class="btn btn--ghost" href="#/about">Как мы проверяем</a>
           </div>
           <div class="hero__meta">
-            <span><strong>${items.length}</strong> ${u.plural(items.length, ['вещь', 'вещи', 'вещей'])}</span>
+            <span><strong>${items.length}</strong> лотов</span>
             <span><strong>${available}</strong> в наличии</span>
             <span>дроп 001 / 26ss</span>
           </div>
@@ -48,6 +49,24 @@ AT.views.home = async function home() {
           <span class="hero__vertical">26SS / archive</span>
           <span class="hero__tag"><b>${u.escapeHtml(hero.code)}</b>${u.formatPrice(hero.price)}${heroStatus}</span>
         </div>
+      </div>
+    </section>
+
+    <section class="manifest-band" aria-label="Состав дропа">
+      <div class="wrap manifest-band__inner">
+        <div class="manifest-band__stat">
+          <span class="manifest-band__num">${items.length}</span>
+          <span class="manifest-band__label">лотов в дропе</span>
+        </div>
+        <div class="manifest-band__stat">
+          <span class="manifest-band__num">${available}</span>
+          <span class="manifest-band__label">в наличии</span>
+        </div>
+        <div class="manifest-band__stat">
+          <span class="manifest-band__num">${sold}</span>
+          <span class="manifest-band__label">продано</span>
+        </div>
+        <p class="manifest-band__note">Один экземпляр каждой вещи. Состояние, дефекты и замеры проверены вручную.</p>
       </div>
     </section>
 
