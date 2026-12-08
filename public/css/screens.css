@@ -553,6 +553,11 @@
   margin-top: 16px;
 }
 
+.cart-summary .link-muted {
+  display: inline-block;
+  margin-top: 12px;
+}
+
 .checkout-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;

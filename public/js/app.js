@@ -140,6 +140,13 @@
       return;
     }
 
+    if (action === 'remove-cart') {
+      AT.store.cart.remove(id);
+      AT.ui.toast('Вещь убрана из корзины', 'success');
+      await render();
+      return;
+    }
+
     if (action === 'toggle-fav') {
       const product = AT.cache.products[id];
       const title = product ? product.title : 'Вещь';
