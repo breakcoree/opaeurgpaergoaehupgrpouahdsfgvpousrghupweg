@@ -63,6 +63,20 @@ AT.utils = (function () {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value ?? ''));
   }
 
+  function formatPhone(value) {
+    const digits = String(value ?? '').replace(/\D/g, '');
+    if (digits.length === 11 && digits.startsWith('7')) {
+      return `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`;
+    }
+    return String(value ?? '');
+  }
+
+  function shippingFor(subtotal, delivery) {
+    if (delivery === 'pickup') return 0;
+    if (delivery === 'pvz') return 300;
+    return Number(subtotal) >= 10000 ? 0 : 500;
+  }
+
   return {
     escapeHtml,
     formatPrice,
@@ -72,5 +86,7 @@ AT.utils = (function () {
     icon,
     normalizePhone,
     isEmail,
+    formatPhone,
+    shippingFor,
   };
 })();

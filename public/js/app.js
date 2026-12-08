@@ -108,6 +108,126 @@
     });
   }
 
+  function setFieldError(form, name, message) {
+    const field = form.querySelector(`[data-field="${name}"]`);
+    const error = form.querySelector(`[data-error-for="${name}"]`);
+    if (field) field.classList.add('field--error');
+    if (error) error.textContent = message;
+    form.querySelectorAll(`[name="${name}"]`).forEach((input) => {
+      input.setAttribute('aria-invalid', 'true');
+    });
+  }
+
+  function clearFormErrors(form) {
+    form.querySelectorAll('.field--error').forEach((field) => {
+      field.classList.remove('field--error');
+    });
+    form.querySelectorAll('[data-error-for]').forEach((error) => {
+      error.textContent = '';
+    });
+    form.querySelectorAll('[aria-invalid="true"]').forEach((input) => {
+      input.removeAttribute('aria-invalid');
+    });
+    const alert = form.querySelector('.form-alert');
+    if (alert) {
+      alert.hidden = true;
+      alert.textContent = '';
+    }
+  }
+
+  function focusFirstError(form) {
+    const input = form.querySelector(
+      '.field--error input, .field--error select, .field--error textarea',
+    );
+    if (input) input.focus();
+  }
+
+  function showFormAlert(form, message, link) {
+    const alert = form.querySelector('.form-alert');
+    if (!alert) return;
+    alert.textContent = message;
+    if (link) {
+      const anchor = document.createElement('a');
+      anchor.href = link.href;
+      anchor.textContent = link.text;
+      alert.append(' ', anchor);
+    }
+    alert.hidden = false;
+  }
+
+  async function handleCheckout(form) {
+    if (form.dataset.busy === 'true') return;
+    clearFormErrors(form);
+    const el = form.elements;
+    const fields = {};
+
+    const name = el.name.value.trim();
+    const phone = AT.utils.normalizePhone(el.phone.value);
+    const email = el.email.value.trim().toLowerCase();
+    const city = el.city.value.trim();
+    const delivery = el.delivery.value;
+    const address = el.address.value.trim();
+    const comment = el.comment.value.trim();
+
+    if (name.length < 2 || name.length > 60) fields.name = 'Имя от 2 до 60 символов';
+    if (!phone) fields.phone = 'Телефон в формате +7 900 000-00-00';
+    if (!AT.utils.isEmail(email)) fields.email = 'Некорректный email';
+    if (city.length < 2 || city.length > 60) fields.city = 'Город от 2 до 60 символов';
+    if (!['courier', 'pvz', 'pickup'].includes(delivery)) {
+      fields.delivery = 'Выберите способ доставки';
+    }
+    if (delivery !== 'pickup' && (address.length < 5 || address.length > 160)) {
+      fields.address = 'Адрес от 5 до 160 символов';
+    }
+    if (address.length > 160) fields.address = 'Адрес до 160 символов';
+    if (comment.length > 500) fields.comment = 'Комментарий до 500 символов';
+    if (!el.agreement.checked) fields.agreement = 'Поставьте галочку согласия';
+
+    if (Object.keys(fields).length > 0) {
+      Object.entries(fields).forEach(([key, message]) => setFieldError(form, key, message));
+      focusFirstError(form);
+      return;
+    }
+
+    const submit = form.querySelector('[data-submit]');
+    form.dataset.busy = 'true';
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Оформляем...';
+    }
+
+    try {
+      const order = await AT.api.createOrder({
+        items: AT.store.cart.items().map((item) => ({ productId: item.productId })),
+        customer: { name, phone, email, city, address, comment },
+        delivery,
+      });
+      AT.store.cart.clear();
+      AT.app.navigate(`#/success/${order.id}`);
+    } catch (error) {
+      if (error instanceof AT.api.ApiError && error.fields) {
+        Object.entries(error.fields).forEach(([key, message]) => {
+          setFieldError(form, key, message);
+        });
+        focusFirstError(form);
+      }
+      if (error instanceof AT.api.ApiError && error.status === 409) {
+        showFormAlert(form, error.message, { href: '#/cart', text: 'Вернуться в корзину' });
+      } else if (error instanceof AT.api.ApiError && error.status === 0) {
+        showFormAlert(form, error.message);
+      } else {
+        showFormAlert(form, error.message || 'Не удалось оформить заказ.');
+      }
+      AT.ui.toast(error.message || 'Не удалось оформить заказ', 'error');
+    } finally {
+      delete form.dataset.busy;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Подтвердить заказ';
+      }
+    }
+  }
+
   async function handleAction(element) {
     if (!element || element.disabled) return;
     const action = element.dataset.action;
@@ -147,6 +267,22 @@
       return;
     }
 
+    if (action === 'cancel-order') {
+      const card = element.closest('.order-card');
+      const number = card
+        ? card.querySelector('.order-card__number').textContent.trim()
+        : 'заказ';
+      if (!window.confirm(`Отменить ${number}?`)) return;
+      try {
+        await AT.api.cancelOrder(id);
+        AT.ui.toast('Заказ отменён', 'success');
+        await render();
+      } catch (error) {
+        AT.ui.toast(error.message || 'Не удалось отменить заказ', 'error');
+      }
+      return;
+    }
+
     if (action === 'toggle-fav') {
       const product = AT.cache.products[id];
       const title = product ? product.title : 'Вещь';
@@ -170,6 +306,18 @@
         console.error(error);
         AT.ui.toast('Не удалось выполнить действие', 'error');
       });
+    });
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target.closest('[data-form]');
+      if (!form) return;
+      event.preventDefault();
+      if (form.dataset.form === 'checkout') {
+        handleCheckout(form).catch((error) => {
+          console.error(error);
+          AT.ui.toast('Не удалось оформить заказ', 'error');
+        });
+      }
     });
   }
 

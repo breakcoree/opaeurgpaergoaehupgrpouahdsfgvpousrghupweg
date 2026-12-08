@@ -565,6 +565,14 @@
   align-items: start;
 }
 
+.checkout-form .form-alert {
+  margin-bottom: 18px;
+}
+
+.checkout-main .form-section > .field + .field {
+  margin-top: 14px;
+}
+
 .form-section {
   margin-top: 24px;
   padding-top: 18px;
@@ -605,6 +613,10 @@
   padding: 20px;
   border: 1px solid var(--line);
   background: var(--panel);
+}
+
+.checkout-summary .form-section__title {
+  margin-bottom: 10px;
 }
 
 .order-item {
@@ -664,6 +676,16 @@
   color: var(--ok);
 }
 
+.receipt__badge .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.receipt h1 {
+  margin-bottom: 18px;
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+}
+
 .receipt__head {
   display: flex;
   flex-wrap: wrap;
@@ -693,6 +715,15 @@
 
 .receipt__items {
   padding-block: 8px;
+}
+
+.receipt__details {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .receipt__item {
@@ -755,6 +786,10 @@
 .order-card__meta {
   color: var(--muted);
   font-size: 12px;
+}
+
+.order-card__head .tag {
+  margin-left: auto;
 }
 
 .order-card__items {
