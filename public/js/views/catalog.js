@@ -196,9 +196,11 @@ AT.views.catalog = (function () {
     }
 
     if (results) {
-      results.addEventListener('click', (event) => {
+      results.addEventListener('click', async (event) => {
         if (event.target.closest('[data-catalog-retry]')) {
-          load();
+          await load();
+          const search = document.getElementById('catalog-search');
+          if (search) search.focus();
           return;
         }
         if (event.target.closest('[data-filters-reset]')) {

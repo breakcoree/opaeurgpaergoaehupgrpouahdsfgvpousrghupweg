@@ -25,6 +25,7 @@
   align-items: center;
   gap: 10px;
   flex: 0 0 auto;
+  min-height: 44px;
   text-decoration: none;
 }
 
@@ -291,6 +292,12 @@ body[data-menu='open'] .menu-button .icon--close {
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+
+  .footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 

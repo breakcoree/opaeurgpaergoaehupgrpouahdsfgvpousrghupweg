@@ -40,6 +40,8 @@ AT.views.success = async function success(orderId) {
             <p>Город: ${u.escapeHtml(order.customer.city)}</p>
           </div>
 
+          <div class="summary-row"><span>Товары</span><span>${u.formatPrice(order.subtotal)}</span></div>
+          <div class="summary-row"><span>Доставка</span><span>${order.shipping === 0 ? 'бесплатно' : u.formatPrice(order.shipping)}</span></div>
           <div class="receipt__total"><span>Итого</span><span>${u.formatPrice(order.total)}</span></div>
           <p class="demo-note">Оплата и доставка не подключены. Заказ сохранён в демо-базе.</p>
 

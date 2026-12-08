@@ -15,6 +15,7 @@
   --panel-2: #1b1b1f;
   --line: #26262b;
   --line-strong: #3a3a42;
+  --line-input: #6a6a75;
   --text: #f2f0ea;
   --muted: #a7a7b0;
   --faint: #85858f;
@@ -41,6 +42,7 @@
   --panel-2: #f7f2ea;
   --line: #d9d2c5;
   --line-strong: #c4baa8;
+  --line-input: #8f8573;
   --text: #141414;
   --muted: #5a5a60;
   --faint: #6f6a62;
@@ -175,7 +177,9 @@ textarea:focus-visible {
   color: var(--on-accent);
   text-decoration: none;
   font-weight: 600;
+  border: 0;
   border-radius: var(--radius-sm);
+  cursor: pointer;
   transition: top 0.15s ease;
 }
 

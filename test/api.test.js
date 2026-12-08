@@ -326,3 +326,18 @@ test('заказ переживает рестарт сервера', async () =
     if (second) second.db.close();
   }
 });
+
+test('битый JSON даёт 400 без стектрейса', async () => {
+  const res = await fetch(`${base}/api/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Id': CLIENT,
+    },
+    body: '{bad',
+  });
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.equal(data.error.code, 'VALIDATION_ERROR');
+  assert.equal(data.error.stack, undefined);
+});

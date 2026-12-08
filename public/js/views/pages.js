@@ -131,20 +131,20 @@ AT.views.seller = async function seller() {
 
           <div class="field" data-field="productId">
             <label class="field__label" for="seller-product">Вещь</label>
-            <select class="select" id="seller-product" name="productId">${options}</select>
-            <span class="field__error" data-error-for="productId"></span>
+            <select class="select" id="seller-product" name="productId" aria-describedby="seller-error-productId">${options}</select>
+            <span class="field__error" id="seller-error-productId" data-error-for="productId"></span>
           </div>
 
           <div class="field" data-field="was">
             <label class="field__label" for="seller-was">Было на складе, шт.</label>
-            <input class="input" id="seller-was" name="was" type="number" inputmode="numeric" min="0" step="1" value="10">
-            <span class="field__error" data-error-for="was"></span>
+            <input class="input" id="seller-was" name="was" type="number" inputmode="numeric" min="0" step="1" value="10" aria-describedby="seller-error-was">
+            <span class="field__error" id="seller-error-was" data-error-for="was"></span>
           </div>
 
           <div class="field" data-field="left">
             <label class="field__label" for="seller-left">Осталось, шт.</label>
-            <input class="input" id="seller-left" name="left" type="number" inputmode="numeric" min="0" step="1" value="7">
-            <span class="field__error" data-error-for="left"></span>
+            <input class="input" id="seller-left" name="left" type="number" inputmode="numeric" min="0" step="1" value="7" aria-describedby="seller-error-left">
+            <span class="field__error" id="seller-error-left" data-error-for="left"></span>
           </div>
 
           <button class="btn btn--primary" type="submit">Посчитать</button>

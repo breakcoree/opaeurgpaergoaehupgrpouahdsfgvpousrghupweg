@@ -6,7 +6,7 @@ AT.views.cart = function cart() {
   const head = `<div class="page-head">
     <p class="kicker">Заказ</p>
     <h1 class="page-title">Корзина</h1>
-    <p class="page-sub">${count > 0 ? `${count} ${u.plural(count, ['вещь', 'вещи', 'вещей'])} ждут оформления.` : 'Пока здесь пусто.'}</p>
+    <p class="page-sub">${count > 0 ? `В корзине: ${count} ${u.plural(count, ['вещь', 'вещи', 'вещей'])}.` : 'Пока здесь пусто.'}</p>
   </div>`;
 
   if (count === 0) {
