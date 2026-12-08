@@ -1,0 +1,13 @@
+flowchart TB
+  Home["Витрина"] --> Catalog["Каталог"]
+  Catalog --> Product["Карточка вещи"]
+  Product --> Cart["Корзина"]
+  Product --> Fav["Избранное"]
+  Cart --> Checkout["Оформление"]
+  Checkout --> Success["Заказ принят"]
+  Success --> Orders["Заказы"]
+  Orders --> Cancel["Отмена заказа"]
+  Home --> About["О проекте"]
+  Home --> Contacts["Контакты"]
+  Home --> Seller["Для продавца"]
+  Unknown["Неизвестный маршрут"] --> NotFound["404"]

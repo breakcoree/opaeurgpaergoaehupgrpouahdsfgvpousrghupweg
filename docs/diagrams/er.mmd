@@ -1,0 +1,53 @@
+erDiagram
+  PRODUCT ||--o{ ORDER_ITEM : "входит в"
+  ORDER ||--|{ ORDER_ITEM : "содержит"
+  PRODUCT {
+    TEXT id PK
+    TEXT code UK
+    TEXT title
+    TEXT category
+    TEXT size
+    TEXT condition
+    INTEGER price
+    TEXT status
+    TEXT drop_name
+    TEXT description
+    TEXT defects
+    TEXT measurements
+    TEXT image
+    TEXT alt
+  }
+  ORDER {
+    INTEGER id PK
+    TEXT number UK
+    TEXT client_id
+    TEXT created_at
+    TEXT status
+    TEXT customer_name
+    TEXT customer_phone
+    TEXT customer_email
+    TEXT city
+    TEXT address
+    TEXT delivery
+    INTEGER subtotal
+    INTEGER shipping
+    INTEGER total
+  }
+  ORDER_ITEM {
+    INTEGER id PK
+    INTEGER order_id FK
+    TEXT product_id FK
+    TEXT title
+    TEXT code
+    INTEGER price
+    TEXT size
+    TEXT image
+  }
+  MESSAGE {
+    INTEGER id PK
+    TEXT client_id
+    TEXT created_at
+    TEXT name
+    TEXT email
+    TEXT text
+  }

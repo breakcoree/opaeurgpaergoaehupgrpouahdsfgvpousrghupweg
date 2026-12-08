@@ -1,0 +1,5 @@
+stateDiagram-v2
+  [*] --> available
+  available --> sold: заказ
+  sold --> available: отмена
+  sold --> [*]

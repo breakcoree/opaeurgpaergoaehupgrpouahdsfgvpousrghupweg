@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor U as Покупатель
+  participant B as SPA
+  participant A as Express API
+  participant D as SQLite
+  U->>B: Заполняет форму и отправляет
+  B->>B: Клиентская валидация
+  alt Ошибки
+    B-->>U: Сообщения у полей
+  else Всё верно
+    B->>A: POST /api/orders + X-Client-Id
+    A->>A: Валидация тела
+    A->>D: BEGIN IMMEDIATE
+    A->>D: Проверить наличие и цены
+    alt Вещь продана
+      A->>D: ROLLBACK
+      A-->>B: 409 PRODUCT_SOLD
+      B-->>U: Вещь уже продана
+    else Всё доступно
+      A->>D: UPDATE products status = sold
+      A->>D: INSERT orders и order_items
+      A->>D: COMMIT
+      A-->>B: 201 order
+      B->>B: Очистить корзину
+      B-->>U: Экран успеха с номером
+    end
+  end

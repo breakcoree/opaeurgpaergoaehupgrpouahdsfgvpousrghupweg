@@ -1,0 +1,11 @@
+flowchart LR
+  U([Браузер]) -->|HTTPS| N[Nginx]
+  N -->|прокси 3000| App
+  subgraph App["Контейнер Node 24"]
+    E["Express: статика и API"]
+    D[("SQLite /data")]
+    E --> D
+  end
+  D --- V[("Volume /data или ./data")]
+  CI[GitHub Actions] -->|npm ci, npm test| Tests[node:test]
+  Backup[Бэкап] -->|VACUUM INTO| D

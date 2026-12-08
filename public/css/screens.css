@@ -535,6 +535,12 @@
   font-size: 14px;
 }
 
+.summary-row span:last-child,
+.checkout-summary__total span:last-child,
+.receipt__total span:last-child {
+  white-space: nowrap;
+}
+
 .summary-row--total {
   padding-top: 16px;
   border-bottom: 0;

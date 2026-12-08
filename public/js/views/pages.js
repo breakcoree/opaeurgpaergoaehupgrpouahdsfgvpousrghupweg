@@ -14,13 +14,13 @@ AT.views.about = function about() {
       <div class="page-head">
         <p class="kicker">Склад</p>
         <h1 class="page-title">О проекте</h1>
-        <p class="page-sub">AvitoType — учебный магазин архивного стритвира. Одна вещь, один экземпляр, честное описание.</p>
+        <p class="page-sub">AvitoType: учебный магазин архивного стритвира. Одна вещь, один экземпляр, честное описание.</p>
       </div>
 
       <div class="about-grid">
         <div class="prose">
           <h2>Что это за склад</h2>
-          <p>AvitoType начинался как учебная страница с тремя вещами. Сейчас это приложение с каталогом, избранным, корзиной и заказами. Товары и заказы хранятся в SQLite, а корзина и избранное — в браузере.</p>
+          <p>AvitoType начинался как учебная страница с тремя вещами. Сейчас это приложение с каталогом, избранным, корзиной и заказами. Товары и заказы хранятся в SQLite, а корзина и избранное в браузере.</p>
           <p>Формат простой: дроп из трёх позиций, каждая вещь в одном экземпляре. После заказа вещь становится проданной, после отмены возвращается в наличие.</p>
 
           <h2>Как мы описываем вещи</h2>
@@ -114,7 +114,7 @@ AT.views.contacts = function contacts() {
 AT.views.seller = async function seller() {
   const u = AT.utils;
   const data = await AT.api.getProducts({});
-  const options = data.items.map((product) => `<option value="${u.escapeHtml(product.id)}" data-price="${product.price}" data-title="${u.escapeHtml(product.title)}">${u.escapeHtml(product.title)} — ${u.formatPrice(product.price)}</option>`).join('');
+  const options = data.items.map((product) => `<option value="${u.escapeHtml(product.id)}" data-price="${product.price}" data-title="${u.escapeHtml(product.title)}">${u.escapeHtml(product.title)} · ${u.formatPrice(product.price)}</option>`).join('');
 
   return {
     title: 'Для продавца: AvitoType',

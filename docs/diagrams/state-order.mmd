@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> new: POST /api/orders
+  new --> cancelled: PATCH /api/orders/:id/cancel
+  cancelled --> [*]
+  note right of new : вещи sold, транзакция
+  note right of cancelled : вещи available

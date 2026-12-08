@@ -1,0 +1,24 @@
+flowchart TB
+  subgraph Browser["Браузер"]
+    UI["SPA: экраны и роутер"]
+    Store["localStorage: корзина, избранное, client id, тема"]
+    UI <--> Store
+  end
+  subgraph Server["Node.js Express"]
+    Static["Статика public/"]
+    API["REST API"]
+    Validate["Валидация и ошибки"]
+    Repo["Репозиторий и транзакции"]
+    API --> Validate --> Repo
+  end
+  subgraph DB["SQLite"]
+    Products[("products")]
+    Orders[("orders, order_items")]
+    Messages[("messages")]
+  end
+  UI -->|"fetch /api"| API
+  Static -->|"HTML, CSS, JS"| UI
+  Repo --> Products
+  Repo --> Orders
+  Repo --> Messages
+  Volume[("Docker volume /data")] --- DB

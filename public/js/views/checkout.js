@@ -84,7 +84,7 @@ AT.views.checkout = function checkout() {
                         <input type="radio" name="delivery" value="courier" checked aria-describedby="error-delivery">
                         <span>
                           <span class="radio-block__title">Курьер</span>
-                          <span class="radio-block__meta">Бесплатно от 10 000 ₽</span>
+                          <span class="radio-block__meta">От 10 000 ₽</span>
                         </span>
                         <span class="radio-block__price">${deliveryPrice('courier')}</span>
                       </label>
