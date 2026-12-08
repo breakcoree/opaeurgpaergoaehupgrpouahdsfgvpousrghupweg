@@ -106,9 +106,25 @@ function validateOrder(body = {}) {
   };
 }
 
+function validateMessage(body = {}) {
+  const fields = {};
+  const name = asString(body.name);
+  const email = asString(body.email).toLowerCase();
+  const text = asString(body.text);
+
+  if (name.length < 2 || name.length > 60) fields.name = 'Имя от 2 до 60 символов';
+  if (!isEmail(email)) fields.email = 'Некорректный email';
+  if (text.length < 10 || text.length > 1000) fields.text = 'Сообщение от 10 до 1000 символов';
+
+  if (Object.keys(fields).length > 0) fail(fields);
+
+  return { name, email, text };
+}
+
 module.exports = {
   validateProductQuery,
   validateOrder,
+  validateMessage,
   normalizePhone,
   isEmail,
 };

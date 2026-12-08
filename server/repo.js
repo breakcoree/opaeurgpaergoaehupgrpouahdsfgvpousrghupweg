@@ -219,6 +219,64 @@ function createRepo(db) {
       return row ? mapOrder(row) : null;
     },
 
+    listOrders(clientId) {
+      const rows = db
+        .prepare(
+          'SELECT * FROM orders WHERE client_id = ? ORDER BY created_at DESC, id DESC',
+        )
+        .all(clientId);
+      return rows.map(mapOrder);
+    },
+
+    cancelOrder(clientId, id) {
+      const orderId = Number(id);
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const row = db
+          .prepare('SELECT * FROM orders WHERE id = ? AND client_id = ?')
+          .get(orderId, clientId);
+        if (!row) {
+          throw new ApiError(404, 'NOT_FOUND', 'Заказ не найден');
+        }
+        if (row.status !== 'new') {
+          throw new ApiError(409, 'ORDER_NOT_CANCELLABLE', 'Заказ уже нельзя отменить');
+        }
+
+        db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(orderId);
+        const items = db
+          .prepare('SELECT product_id FROM order_items WHERE order_id = ?')
+          .all(orderId);
+        const restore = db.prepare(
+          "UPDATE products SET status = 'available' WHERE id = ? AND status = 'sold'",
+        );
+        for (const item of items) {
+          restore.run(item.product_id);
+        }
+
+        db.exec('COMMIT');
+        return getOrderById(orderId);
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    createMessage({ clientId, name, email, text }) {
+      const createdAt = new Date().toISOString();
+      const result = db
+        .prepare(
+          'INSERT INTO messages (client_id, created_at, name, email, text) VALUES (?, ?, ?, ?, ?)',
+        )
+        .run(clientId, createdAt, name, email, text);
+      return {
+        id: Number(result.lastInsertRowid),
+        createdAt,
+        name,
+        email,
+        text,
+      };
+    },
+
     resetDemoData() {
       resetDemoData(db);
     },

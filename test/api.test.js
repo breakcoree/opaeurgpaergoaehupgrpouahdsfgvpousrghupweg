@@ -191,3 +191,138 @@ test('два параллельных заказа одной вещи: один
   const statuses = responses.map((r) => r.status).sort();
   assert.deepEqual(statuses, [201, 409]);
 });
+
+test('заказы видны только своему клиенту', async () => {
+  const created = await (await postOrder(orderBody())).json();
+  const own = await (
+    await fetch(`${base}/api/orders`, {
+      headers: { 'X-Client-Id': CLIENT },
+    })
+  ).json();
+  assert.equal(own.items.length, 1);
+  assert.equal(own.items[0].id, created.order.id);
+
+  const other = await (
+    await fetch(`${base}/api/orders`, {
+      headers: { 'X-Client-Id': '22222222-2222-4222-8222-222222222222' },
+    })
+  ).json();
+  assert.equal(other.items.length, 0);
+
+  const foreign = await fetch(`${base}/api/orders/${created.order.id}`, {
+    headers: { 'X-Client-Id': '22222222-2222-4222-8222-222222222222' },
+  });
+  assert.equal(foreign.status, 404);
+});
+
+test('отмена возвращает вещь и повторная отмена даёт 409', async () => {
+  const { order } = await (
+    await postOrder(orderBody({ items: [{ productId: 'at-001' }] }))
+  ).json();
+
+  const cancel = await fetch(`${base}/api/orders/${order.id}/cancel`, {
+    method: 'PATCH',
+    headers: { 'X-Client-Id': CLIENT },
+  });
+  assert.equal(cancel.status, 200);
+  assert.equal((await cancel.json()).order.status, 'cancelled');
+
+  const product = await (await fetch(`${base}/api/products/at-001`)).json();
+  assert.equal(product.product.status, 'available');
+
+  const again = await fetch(`${base}/api/orders/${order.id}/cancel`, {
+    method: 'PATCH',
+    headers: { 'X-Client-Id': CLIENT },
+  });
+  assert.equal(again.status, 409);
+  assert.equal((await again.json()).error.code, 'ORDER_NOT_CANCELLABLE');
+
+  const reorder = await postOrder(orderBody({ items: [{ productId: 'at-001' }] }));
+  assert.equal(reorder.status, 201);
+});
+
+test('сообщение сохраняется и валидируется', async () => {
+  const res = await fetch(`${base}/api/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Id': CLIENT,
+    },
+    body: JSON.stringify({
+      name: 'Иван',
+      email: 'ivan@example.com',
+      text: 'Хочу спросить про дафлкот',
+    }),
+  });
+  assert.equal(res.status, 201);
+  const { message } = await res.json();
+  assert.ok(message.id);
+  assert.ok(message.createdAt);
+
+  const short = await fetch(`${base}/api/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Id': CLIENT,
+    },
+    body: JSON.stringify({ name: 'И', email: 'nope', text: 'ой' }),
+  });
+  assert.equal(short.status, 400);
+  const fields = (await short.json()).error.fields;
+  assert.ok(fields.name);
+  assert.ok(fields.email);
+  assert.ok(fields.text);
+});
+
+test('неизвестный API отдаёт JSON 404, заголовки на месте', async () => {
+  const res = await fetch(`${base}/api/nope`);
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error.code, 'NOT_FOUND');
+  assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+});
+
+test('заказ переживает рестарт сервера', async () => {
+  const dbPath = path.join(dir, 'persist.db');
+  let first, firstServer, second, secondServer;
+
+  try {
+    first = createApp({ dbPath, quiet: true });
+    firstServer = first.app.listen(0);
+    await new Promise((resolve) => firstServer.once('listening', resolve));
+    const firstBase = `http://127.0.0.1:${firstServer.address().port}`;
+
+    const res = await fetch(`${firstBase}/api/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-Id': CLIENT,
+      },
+      body: JSON.stringify(orderBody({ items: [{ productId: 'at-001' }] })),
+    });
+    assert.equal(res.status, 201);
+    const { order } = await res.json();
+
+    await new Promise((resolve) => firstServer.close(resolve));
+    firstServer = null;
+    first.db.close();
+    first = null;
+
+    second = createApp({ dbPath, quiet: true });
+    secondServer = second.app.listen(0);
+    await new Promise((resolve) => secondServer.once('listening', resolve));
+    const secondBase = `http://127.0.0.1:${secondServer.address().port}`;
+
+    const restored = await fetch(`${secondBase}/api/orders/${order.id}`, {
+      headers: { 'X-Client-Id': CLIENT },
+    });
+    assert.equal(restored.status, 200);
+    assert.equal((await restored.json()).order.number, order.number);
+  } finally {
+    if (firstServer) await new Promise((resolve) => firstServer.close(resolve));
+    if (first) first.db.close();
+    if (secondServer) await new Promise((resolve) => secondServer.close(resolve));
+    if (second) second.db.close();
+  }
+});
