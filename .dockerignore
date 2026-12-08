@@ -1,0 +1,12 @@
+node_modules
+data
+backups
+docs
+test
+deploy
+.git
+.github
+.superpowers
+*.log
+.env
+README.md
