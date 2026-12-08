@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('node:path');
 const { openDb, initDb } = require('./db');
 const { createRepo } = require('./repo');
 const { validateProductQuery, validateOrder, validateMessage } = require('./validate');
@@ -145,6 +146,8 @@ function createApp({ dbPath, quiet = false } = {}) {
       error: { code: 'NOT_FOUND', message: 'Маршрут API не найден' },
     });
   });
+
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
   app.use((err, req, res, next) => {
     if (err instanceof ApiError) {

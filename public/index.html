@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AvitoType: архивный стритвир, три вещи в дропе, честное состояние, дефекты и замеры.">
+  <meta name="theme-color" content="#0B0B0C">
+  <title>AvitoType: архивный стритвир</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/unbounded-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/golos-text-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/screens.css">
+  <script src="/js/theme-boot.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Перейти к содержимому</a>
+
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-heart" viewBox="0 0 24 24">
+      <path d="M12 20.2c-1.2-.9-7-5-7-9.7A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7 3.4c0 4.7-5.8 8.8-7 9.7Z"/>
+    </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24">
+      <path d="M5.5 8.5h13l-1 11h-11l-1-11Z"/>
+      <path d="M9 8.5v-2a3 3 0 0 1 6 0v2"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20 14.8A8.3 8.3 0 0 1 9.2 4a8.5 8.5 0 1 0 10.8 10.8Z"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="6"/>
+      <path d="m16 16 4 4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 4.5 4.5L19 7"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="#/" aria-label="AvitoType, на главную">
+        <span class="logo__mark" aria-hidden="true">AT</span>
+        <span class="logo__text">AVITOTYPE<span class="logo__accent">/dark</span></span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="#/catalog" data-nav="catalog">Каталог</a>
+        <a href="#/about" data-nav="about">О проекте</a>
+        <a href="#/contacts" data-nav="contacts">Контакты</a>
+        <span class="nav-note">дроп 001 / 26ss</span>
+      </nav>
+
+      <div class="header-actions">
+        <a class="icon-link" href="#/favorites" id="fav-link" aria-label="Избранное">
+          <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+          <span class="count" id="fav-count" aria-hidden="true">0</span>
+        </a>
+        <a class="icon-link" href="#/cart" id="cart-link" aria-label="Корзина">
+          <svg class="icon" aria-hidden="true"><use href="#i-bag"></use></svg>
+          <span class="count" id="cart-count" aria-hidden="true">0</span>
+        </a>
+        <button class="icon-button theme-toggle" type="button" id="theme-toggle" aria-label="Включить светлую тему">
+          <svg class="icon icon--sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <svg class="icon icon--moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
+        <button class="menu-button" type="button" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+          <span class="menu-button__text" id="menu-toggle-text">Меню</span>
+          <svg class="icon icon--menu" aria-hidden="true"><use href="#i-menu"></use></svg>
+          <svg class="icon icon--close" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <div class="boot">
+      <span class="boot__mark" aria-hidden="true">AT</span>
+      <p>Собираем склад...</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="logo logo--footer" href="#/">AVITOTYPE<span>/dark</span></a>
+        <p class="footer-note">Архивный стритвир. Одна вещь, один экземпляр.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Дополнительная навигация">
+        <a href="#/orders">Заказы</a>
+        <a href="#/seller">Для продавца</a>
+        <a href="#/contacts">Контакты</a>
+      </nav>
+      <p class="footer-legal">Учебный демо-проект. Оплата и доставка не подключены. Заказы хранятся на демо-сервере.</p>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <p class="noscript">Для работы AvitoType нужен JavaScript. Включите его и перезагрузите страницу.</p>
+  </noscript>
+</body>
+</html>
