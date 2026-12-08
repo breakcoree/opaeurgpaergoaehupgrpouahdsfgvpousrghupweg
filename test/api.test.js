@@ -30,12 +30,12 @@ test('GET /api/health отвечает 200 и состоянием базы', as
   assert.equal(typeof data.uptime, 'number');
 });
 
-test('GET /api/products отдаёт три вещи', async () => {
+test('GET /api/products отдаёт одиннадцать вещей', async () => {
   const res = await fetch(`${base}/api/products`);
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.equal(data.total, 3);
-  assert.equal(data.items.length, 3);
+  assert.equal(data.total, 11);
+  assert.equal(data.items.length, 11);
   const jacket = data.items.find((p) => p.id === 'at-001');
   assert.equal(jacket.code, 'AT-001');
   assert.equal(jacket.price, 7000);
@@ -45,10 +45,18 @@ test('GET /api/products отдаёт три вещи', async () => {
 
 test('фильтры и поиск работают на сервере', async () => {
   const shoes = await (await fetch(`${base}/api/products?category=shoes`)).json();
-  assert.equal(shoes.total, 1);
-  assert.equal(shoes.items[0].id, 'at-002');
+  assert.equal(shoes.total, 2);
+  assert.ok(shoes.items.some((p) => p.id === 'at-002'));
+  assert.ok(shoes.items.some((p) => p.id === 'at-011'));
+
+  const knitwear = await (await fetch(`${base}/api/products?category=knitwear`)).json();
+  assert.equal(knitwear.total, 3);
+
+  const accessories = await (await fetch(`${base}/api/products?category=accessories`)).json();
+  assert.equal(accessories.total, 2);
 
   const sold = await (await fetch(`${base}/api/products?status=sold`)).json();
+  assert.equal(sold.total, 1);
   assert.equal(sold.items[0].id, 'at-003');
 
   const search = await (await fetch(`${base}/api/products?q=дафлкот`)).json();
@@ -56,7 +64,11 @@ test('фильтры и поиск работают на сервере', async 
   assert.equal(search.items[0].id, 'at-001');
 
   const asc = await (await fetch(`${base}/api/products?sort=price-asc`)).json();
-  assert.deepEqual(asc.items.map((p) => p.price), [3000, 5000, 7000]);
+  const prices = asc.items.map((p) => p.price);
+  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  assert.ok(prices.includes(3000));
+  assert.ok(prices.includes(7000));
+  assert.ok(prices.includes(18000));
 });
 
 test('неизвестная сортировка даёт 400', async () => {
@@ -168,6 +180,15 @@ test('самовывоз не требует адреса, курьер треб
   );
   assert.equal(pickup.status, 201);
   assert.equal((await pickup.json()).order.shipping, 0);
+
+  const longPickup = await postOrder(
+    orderBody({
+      items: [{ productId: 'at-004' }],
+      customer: { ...orderBody().customer, address: 'x'.repeat(200) },
+      delivery: 'pickup',
+    }),
+  );
+  assert.equal(longPickup.status, 201);
 
   const courier = await postOrder(
     orderBody({

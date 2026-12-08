@@ -17,6 +17,7 @@ AT.cache = AT.cache || { products: {} };
   function productCard(product) {
     const sold = product.status === 'sold';
     const favorite = AT.store.favorites.has(product.id);
+    const inCart = AT.store.cart.has(product.id);
     const href = `#/product/${encodeURIComponent(product.id)}`;
 
     return `<article class="pcard${sold ? ' pcard--sold' : ''}">
@@ -37,6 +38,7 @@ AT.cache = AT.cache || { products: {} };
           <span class="pcard__price">${u.formatPrice(product.price)}</span>
           <span class="tag ${sold ? 'tag--danger' : 'tag--ok'}">${sold ? 'Продано' : 'В наличии'}</span>
         </div>
+        ${sold ? '' : `<button class="btn btn--ghost btn--small pcard__add" type="button" data-action="add-cart" data-id="${u.escapeHtml(product.id)}" ${inCart ? 'disabled' : ''}>${inCart ? 'В корзине' : 'В корзину'}</button>`}
       </div>
     </article>`;
   }

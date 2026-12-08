@@ -91,12 +91,18 @@
   function updateFavoriteButtons(id, active, title) {
     document.querySelectorAll('[data-action="toggle-fav"]').forEach((button) => {
       if (button.dataset.id !== id) return;
+      const productButton = button.classList.contains('btn--favorite');
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
       button.setAttribute(
         'aria-label',
-        `${active ? 'Убрать из избранного' : 'В избранное'}: ${title}`,
+        `${productButton
+          ? (active ? 'В избранном' : 'В избранное')
+          : (active ? 'Убрать из избранного' : 'В избранное')}: ${title}`,
       );
+      if (productButton) {
+        button.innerHTML = `${AT.utils.icon('heart')} ${active ? 'В избранном' : 'В избранное'}`;
+      }
     });
   }
 

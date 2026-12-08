@@ -159,7 +159,9 @@ function createRepo(db) {
 
         const shipping = shippingFor(subtotal, delivery);
         const total = subtotal + shipping;
-        const createdAt = new Date().toISOString();
+        const now = new Date();
+        const createdAt = now.toISOString();
+        const localDate = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 
         for (const row of rows) {
           const result = sell.run(row.id);
@@ -188,7 +190,7 @@ function createRepo(db) {
           total,
         );
         const orderId = Number(inserted.lastInsertRowid);
-        const number = `AT-${createdAt.slice(0, 10).replaceAll('-', '')}-${String(orderId).padStart(4, '0')}`;
+        const number = `AT-${localDate}-${String(orderId).padStart(4, '0')}`;
         setNumber.run(number, orderId);
 
         for (const row of rows) {

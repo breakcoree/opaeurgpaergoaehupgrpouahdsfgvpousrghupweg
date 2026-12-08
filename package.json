@@ -4,7 +4,7 @@
   "private": true,
   "description": "Учебный проект: магазин архивного стритвира AvitoType",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node server/index.js",

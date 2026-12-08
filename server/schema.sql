@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
   title TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('outerwear', 'shoes', 'bottoms')),
+  category TEXT NOT NULL CHECK (category IN ('outerwear', 'knitwear', 'bottoms', 'shoes', 'accessories')),
   size TEXT NOT NULL,
   condition TEXT NOT NULL CHECK (condition IN ('A', 'B', 'C')),
   price INTEGER NOT NULL CHECK (price >= 0),

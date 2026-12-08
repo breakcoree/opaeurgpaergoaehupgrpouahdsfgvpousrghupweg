@@ -2,6 +2,8 @@
 
 ## Локально
 
+Нужен Node.js 22.13 или новее. Проверено на 26.
+
 ```bash
 npm ci
 npm test
@@ -16,6 +18,8 @@ curl http://localhost:3000/api/health
 
 Ожидается `{"status":"ok","db":"ok",...}`.
 
+Демо сбрасывается командой `npm run reset`, копия базы делается командой `npm run backup` в `backups/`.
+
 ## Docker
 
 ```bash
@@ -23,7 +27,16 @@ docker compose up --build -d
 docker compose logs -f app
 ```
 
-Приложение: `http://localhost:3000`. База: `./data/avitotype.db`. Копии: `./backups`.
+Приложение доступно только на `http://127.0.0.1:3000`: compose публикует порт на loopback, наружу его не выставляем.
+
+База и копии лежат в именованных volume `avitotype-data` и `avitotype-backups`. Это сделано специально: bind-mount на чистом Linux создаёт каталоги от root, а контейнер работает под пользователем `node` и не сможет писать в `/data`. Именованный volume наследует владельца каталога из образа.
+
+Проверка:
+
+```bash
+docker compose ps
+curl http://127.0.0.1:3000/api/health
+```
 
 Остановка:
 
@@ -31,49 +44,37 @@ docker compose logs -f app
 docker compose down
 ```
 
-Проверка контейнера:
-
-```bash
-docker compose ps
-curl http://localhost:3000/api/health
-```
-
 В окружении сборки Docker не установлен. Файлы проверены статически, запуск `docker compose up` не выполнялся.
 
-## Сброс демо
-
-Остановить приложение, затем:
+## Сброс демо в Docker
 
 ```bash
-npm run reset
+docker compose exec app node server/reset.js
 ```
 
-Сервер запускается с тем же `DB_PATH`, поэтому видит восстановленные данные. Если база лежит в `./data/avitotype.db` (по умолчанию), дополнительных переменных не нужно.
+Сервер видит volume `avitotype-data`, база возвращается к 11 позициям.
 
 ## Бэкап и восстановление
 
-На хосте:
-
-```bash
-npm run backup
-```
-
-Файл появится в `backups/avitotype-YYYYMMDD-HHMMSS.db`.
-
-В контейнере:
+В Docker:
 
 ```bash
 docker compose exec app node server/backup.js
+docker compose cp app:/app/backups/avitotype-YYYYMMDD-HHMMSS.db ./backups/
 ```
 
-Каталог `/app/backups` примонтирован к `./backups`.
+Файл появится в `backups/` на хосте. Имя вида `avitotype-20261209-120000.db`.
 
 Восстановление:
 
-1. Остановить приложение.
-2. Скопировать нужный файл в `data/avitotype.db`.
-3. Удалить `data/avitotype.db-wal` и `data/avitotype.db-shm`, если они остались.
-4. Запустить приложение.
+```bash
+docker compose stop app
+docker compose cp ./backups/avitotype-YYYYMMDD-HHMMSS.db app:/data/avitotype.db
+docker compose run --rm app sh -c "rm -f /data/avitotype.db-wal /data/avitotype.db-shm"
+docker compose start app
+```
+
+На хосте без Docker те же шаги с `data/avitotype.db`: остановить приложение, скопировать файл, удалить `-wal` и `-shm`, запустить снова.
 
 ## VPS с Nginx
 
@@ -88,13 +89,15 @@ docker compose exec app node server/backup.js
 sudo certbot --nginx -d example.com -d www.example.com
 ```
 
+В примере конфигурации уже есть закомментированный блок 443, который certbot дополнит сертификатами.
+
 7. Закрыть порт 3000 снаружи, оставить только 80 и 443:
 
 ```bash
 sudo ufw allow 'Nginx Full'
 ```
 
-Node слушает `127.0.0.1:3000` через проброс compose. Наружу отдаёт только Nginx.
+Docker публикует `127.0.0.1:3000`, поэтому приложение не торчит наружу мимо Nginx.
 
 ## Обновление
 
@@ -103,13 +106,13 @@ git pull
 docker compose up --build -d
 ```
 
-Проверить `docker compose ps` и `curl http://localhost:3000/api/health`.
+Проверить `docker compose ps` и `curl http://127.0.0.1:3000/api/health`.
 
 ## Логи и проблемы
 
 - Логи: `docker compose logs -f app`.
-- Healthcheck: `docker compose ps`, затем `curl http://localhost:3000/api/health`.
+- Healthcheck: `docker compose ps`, затем `curl http://127.0.0.1:3000/api/health`.
 - Порт занят: изменить `ports` в `docker-compose.yml`.
-- База не пишется: проверить права на `./data`, контейнер работает под пользователем `node`.
 - 502 от Nginx: проверить, что контейнер поднят и `proxy_pass` смотрит на `127.0.0.1:3000`.
+- Права на базу: используется именованный volume, не bind-mount. Если меняете на bind-mount, создайте каталог заранее и выставьте владельца uid 1000.
 - CI: `.github/workflows/ci.yml` запускает `npm ci` и `npm test` на Node 24. Зелёный прогон возможен после пуша в GitHub; в текущем окружении удалённого репозитория нет.

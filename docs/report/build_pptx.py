@@ -191,7 +191,8 @@ add_text(slide, 0.8, 6.65, 3.0, 0.3, "2026", 10.5, color=MUTED)
 photo = add_fit_picture(slide, SHOTS / "01-home-dark.png", 7.35, 1.2, 5.2, 5.3)
 add_notes(slide, "Здравствуйте! Мы команда AvitoType. Я [имя], отвечаю за фронтенд. "
                  "Со мной [имя] на бэкенде и [имя] на базе данных и деплое. "
-                 "Покажем, как из трёх страниц получилось полноценное веб-приложение.")
+                 "Покажем, как из трёх страниц получилось полноценное веб-приложение. "
+                 "В демо-каталоге одиннадцать вещей.")
 
 # 2. Проблема
 slide = add_slide("01 / проблема", "Архивный стритвир продают хаотично", 2,
@@ -202,7 +203,7 @@ add_bullets(slide, [
     "Одна вещь, один экземпляр: после заказа вещь становится проданной",
     "Покупателю нужны состояние, дефекты, замеры и цена, а не только фото",
     "Авито даёт массовость, Telegram скорость, но не даёт истории заказов",
-    "Наш формат: дроп из трёх позиций и инвентарный склад вместо бутика",
+    "Наш формат: дроп из одиннадцати позиций и инвентарный склад вместо бутика",
 ], 0.8, 2.15, 5.6, 4.4, 15, TEXT, 1.2, 12)
 add_screenshot(slide, SHOTS / "01-home-dark.png", 6.9, 2.15, 5.7, "Витрина, тёмная тема")
 
@@ -259,7 +260,7 @@ add_bullets(slide, [
     "node:sqlite без нативных зависимостей",
     "Подготовленные запросы и транзакции",
     "Один origin: CSP, заголовки, никакого CORS",
-    "Docker, volume /data, healthcheck",
+    "Docker, именованный volume /data, healthcheck",
 ], 0.8, 2.1, 4.6, 4.2, 14, TEXT, 1.15, 10)
 add_panel(slide, 5.7, 2.0, 6.9, 4.85)
 add_fit_picture(slide, DIAGRAMS / "architecture.png", 5.85, 2.15, 6.6, 4.55)
@@ -311,7 +312,7 @@ add_text(slide, 0.8, 4.7, 11.5, 0.4,
          "Если вещь уже продана, сервер возвращает 409 и просит убрать её из корзины.",
          13, color=MUTED)
 add_text(slide, 0.8, 5.25, 11.5, 0.4,
-         "Отмена заказа возвращает вещь в наличие, история остаётся в браузере.",
+         "Отмена заказа возвращает вещь в наличие, история заказов хранится в базе.",
          13, color=MUTED)
 add_text(slide, 0.8, 6.0, 11.5, 0.5,
          "Данные заказов привязаны к клиентскому UUID, без авторизации.",
@@ -346,11 +347,12 @@ add_text(slide, 7.8, 4.55, 4.7, 0.9,
 
 # 11. Деплой
 slide = add_slide("10 / деплой", "Docker, Nginx и CI как артефакты", 11,
-                  "Dockerfile на Node 24 Alpine, compose с volume, healthcheck, Nginx с TLS "
-                  "и CI на GitHub Actions. Docker локально не проверялся: его нет в окружении.")
+                  "Dockerfile на Node 24 Alpine, compose с именованным volume и loopback-портом, "
+                  "healthcheck, Nginx с TLS и CI на GitHub Actions. Docker локально не проверялся: "
+                  "его нет в окружении.")
 add_bullets(slide, [
     "Dockerfile: Node 24 Alpine, пользователь node",
-    "Compose: порт 3000, volume /data",
+    "Compose: loopback 3000, именованный volume /data",
     "Healthcheck на /api/health",
     "Nginx: TLS, gzip, прокси на 3000",
     "CI: npm ci и npm test на Node 24",
@@ -371,20 +373,21 @@ slide = add_slide("11 / итоги", "Что получилось", 12,
 numbers = [
     ("12", "экранов"),
     ("30", "требований"),
+    ("11", "позиций"),
     ("18", "тестов"),
     ("9", "диаграмм"),
 ]
 for index, (value, label) in enumerate(numbers):
-    left = 0.7 + index * 3.0
+    left = 0.55 + index * 2.45
     card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(2.15),
-                                  Inches(2.65), Inches(1.8))
+                                  Inches(2.3), Inches(1.8))
     card.fill.solid()
     card.fill.fore_color.rgb = PANEL
     card.line.color.rgb = LINE
     card.shadow.inherit = False
     card.adjustments[0] = 0.06
-    add_text(slide, left + 0.2, 2.35, 2.2, 0.8, value, 38, True, ACCENT_LIGHT)
-    add_text(slide, left + 0.2, 3.2, 2.2, 0.35, label, 12, color=MUTED)
+    add_text(slide, left + 0.18, 2.35, 1.95, 0.8, value, 36, True, ACCENT_LIGHT)
+    add_text(slide, left + 0.18, 3.2, 1.95, 0.35, label, 11.5, color=MUTED)
 add_text(slide, 0.8, 4.45, 11.5, 0.4,
          "Следующие шаги: авторизация, оплата, PostgreSQL, админка и реальный деплой.",
          13, color=TEXT)

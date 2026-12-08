@@ -82,7 +82,7 @@ AT.views.catalog = (function () {
         <div class="page-head">
           <p class="kicker">Дроп 001 / 26SS</p>
           <h1 class="page-title">Каталог</h1>
-          <p class="page-sub">Три позиции первого дропа. Поиск и фильтры работают по серверу, наличие обновляется после заказов.</p>
+          <p class="page-sub">Позиции первого дропа. Поиск и фильтры работают по серверу, наличие обновляется после заказов.</p>
         </div>
 
         <div class="catalog__bar">
@@ -106,8 +106,8 @@ AT.views.catalog = (function () {
               <button class="btn btn--ghost btn--small filter-toggle" type="button" data-filters-toggle aria-expanded="false" aria-controls="filters-body">Показать</button>
             </div>
             <div class="filters__body" id="filters-body">
-              ${group('category', 'Категория', [['', 'Все'], ['outerwear', 'Верх'], ['shoes', 'Обувь'], ['bottoms', 'Низ']])}
-              ${group('size', 'Размер', [['', 'Все'], ['M', 'M'], ['43', '43'], ['32', '32']])}
+              ${group('category', 'Категория', [['', 'Все'], ['outerwear', 'Верх'], ['knitwear', 'Трикотаж'], ['bottoms', 'Низ'], ['shoes', 'Обувь'], ['accessories', 'Аксессуары']])}
+              ${group('size', 'Размер', [['', 'Все'], ['M', 'M'], ['L', 'L'], ['32', '32'], ['43', '43'], ['OS', 'OS']])}
               ${group('condition', 'Состояние', [['', 'Все'], ['A', 'A'], ['B', 'B'], ['C', 'C']])}
               ${group('status', 'Наличие', [['', 'Все'], ['available', 'В наличии'], ['sold', 'Продано']])}
               <button class="btn btn--ghost btn--small filters__reset" type="button" data-filters-reset>Сбросить фильтры</button>

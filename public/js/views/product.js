@@ -57,7 +57,7 @@ AT.views.product = async function product(id) {
 
             <div class="product__actions">
               ${addButton}
-              <button class="btn btn--ghost btn--favorite${favorite ? ' is-active' : ''}" type="button" data-action="toggle-fav" data-id="${u.escapeHtml(item.id)}" aria-pressed="${favorite}" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}: ${u.escapeHtml(item.title)}">
+              <button class="btn btn--ghost btn--favorite${favorite ? ' is-active' : ''}" type="button" data-action="toggle-fav" data-id="${u.escapeHtml(item.id)}" aria-pressed="${favorite}" aria-label="${favorite ? 'В избранном' : 'В избранное'}: ${u.escapeHtml(item.title)}">
                 ${u.icon('heart')}
                 ${favorite ? 'В избранном' : 'В избранное'}
               </button>

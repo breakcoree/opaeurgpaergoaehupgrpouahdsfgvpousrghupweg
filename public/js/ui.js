@@ -93,7 +93,10 @@ AT.ui = (function () {
     document.body.dataset.menu = 'open';
     const button = byId('menu-toggle');
     const text = byId('menu-toggle-text');
-    if (button) button.setAttribute('aria-expanded', 'true');
+    if (button) {
+      button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-label', 'Закрыть меню');
+    }
     if (text) text.textContent = 'Закрыть';
   }
 
@@ -102,7 +105,10 @@ AT.ui = (function () {
     document.body.removeAttribute('data-menu');
     const button = byId('menu-toggle');
     const text = byId('menu-toggle-text');
-    if (button) button.setAttribute('aria-expanded', 'false');
+    if (button) {
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Меню');
+    }
     if (text) text.textContent = 'Меню';
   }
 

@@ -7,7 +7,11 @@ const dbPath =
 const backupDir = path.join(__dirname, '..', 'backups');
 fs.mkdirSync(backupDir, { recursive: true });
 
-const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+const stamp = (() => {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+})();
 const target = path.join(backupDir, `avitotype-${stamp}.db`);
 const db = openDb(dbPath);
 

@@ -61,9 +61,22 @@ function createApp({ dbPath, quiet = false } = {}) {
   app.use(express.json({ limit: '16kb' }));
 
   app.get('/api/health', (req, res) => {
-    res.json({
+    let dbOk = false;
+    try {
+      dbOk = repo.health();
+    } catch (error) {
+      dbOk = false;
+    }
+    if (!dbOk) {
+      return res.status(503).json({
+        status: 'error',
+        db: 'error',
+        uptime: Math.round(process.uptime()),
+      });
+    }
+    return res.json({
       status: 'ok',
-      db: repo.health() ? 'ok' : 'error',
+      db: 'ok',
       uptime: Math.round(process.uptime()),
     });
   });

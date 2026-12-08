@@ -3,14 +3,14 @@ services:
     build: .
     image: avitotype:local
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       PORT: "3000"
       DB_PATH: "/data/avitotype.db"
       NODE_ENV: "production"
     volumes:
-      - ./data:/data
-      - ./backups:/app/backups
+      - avitotype-data:/data
+      - avitotype-backups:/app/backups
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
@@ -18,3 +18,7 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+
+volumes:
+  avitotype-data:
+  avitotype-backups:

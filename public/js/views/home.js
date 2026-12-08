@@ -32,7 +32,7 @@ AT.views.home = async function home() {
         <div class="hero__copy">
           <p class="kicker">Дроп 001 / 26SS</p>
           <h1 class="hero__title"><span>Архив,</span> <span>который</span> <span>не вернётся</span></h1>
-          <p class="hero__text">Три вещи из первого дропа. Одна вещь, один экземпляр. Состояние, дефекты и замеры указаны честно, без обещаний «как новое».</p>
+          <p class="hero__text">Вещи первого дропа. Один экземпляр каждой. Состояние, дефекты и замеры указаны честно, без обещаний «как новое».</p>
           <div class="hero__actions">
             <a class="btn btn--primary" href="#/catalog">Смотреть дроп</a>
             <a class="btn btn--ghost" href="#/about">Как мы проверяем</a>

@@ -1,6 +1,6 @@
 const { ApiError } = require('./errors');
 
-const CATEGORIES = ['outerwear', 'shoes', 'bottoms'];
+const CATEGORIES = ['outerwear', 'knitwear', 'bottoms', 'shoes', 'accessories'];
 const CONDITIONS = ['A', 'B', 'C'];
 const STATUSES = ['available', 'sold'];
 const SORTS = ['new', 'price-asc', 'price-desc'];
@@ -44,13 +44,16 @@ function validateProductQuery(query = {}) {
 
 function normalizePhone(value) {
   const digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return null;
+  }
   if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
     return `+7${digits.slice(1)}`;
   }
   if (digits.length === 10) {
     return `+7${digits}`;
   }
-  return null;
+  return `+${digits}`;
 }
 
 function isEmail(value) {
@@ -82,9 +85,9 @@ function validateOrder(body = {}) {
   const phone = normalizePhone(customer.phone);
   const email = asString(customer.email).toLowerCase();
   const city = asString(customer.city);
-  const address = asString(customer.address);
-  const comment = asString(customer.comment);
   const delivery = asString(body.delivery);
+  const address = delivery === 'pickup' ? '' : asString(customer.address);
+  const comment = asString(customer.comment);
 
   if (name.length < 2 || name.length > 60) fields.name = 'Имя от 2 до 60 символов';
   if (!phone) fields.phone = 'Телефон в формате +7 900 000-00-00';
@@ -94,7 +97,6 @@ function validateOrder(body = {}) {
   if (delivery !== 'pickup' && (address.length < 5 || address.length > 160)) {
     fields.address = 'Адрес от 5 до 160 символов';
   }
-  if (address.length > 160) fields.address = 'Адрес до 160 символов';
   if (comment.length > 500) fields.comment = 'Комментарий до 500 символов';
 
   if (Object.keys(fields).length > 0) fail(fields);
