@@ -1,8 +1,20 @@
 const express = require('express');
 const { openDb, initDb } = require('./db');
 const { createRepo } = require('./repo');
-const { validateProductQuery } = require('./validate');
+const { validateProductQuery, validateOrder } = require('./validate');
 const { ApiError } = require('./errors');
+
+const CLIENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getClientId(req) {
+  const value = req.get('x-client-id') || '';
+  if (!CLIENT_ID_RE.test(value)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Нужен клиентский id', {
+      clientId: 'Некорректный клиентский id',
+    });
+  }
+  return value;
+}
 
 function createApp({ dbPath, quiet = false } = {}) {
   const db = initDb(openDb(dbPath));
@@ -36,6 +48,17 @@ function createApp({ dbPath, quiet = false } = {}) {
         throw new ApiError(404, 'NOT_FOUND', 'Вещь не найдена');
       }
       res.json({ product });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/orders', (req, res, next) => {
+    try {
+      const clientId = getClientId(req);
+      const payload = validateOrder(req.body);
+      const order = repo.createOrder({ clientId, ...payload });
+      res.status(201).json({ order });
     } catch (error) {
       next(error);
     }

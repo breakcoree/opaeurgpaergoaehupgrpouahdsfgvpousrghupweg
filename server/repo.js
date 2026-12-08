@@ -1,4 +1,5 @@
 const { resetDemoData } = require('./seed');
+const { ApiError } = require('./errors');
 
 function mapProduct(row) {
   return {
@@ -19,7 +20,56 @@ function mapProduct(row) {
   };
 }
 
+function shippingFor(subtotal, delivery) {
+  if (delivery === 'pickup') return 0;
+  if (delivery === 'pvz') return 300;
+  return subtotal >= 10000 ? 0 : 500;
+}
+
 function createRepo(db) {
+  function mapOrder(row) {
+    const items = db
+      .prepare(
+        `SELECT product_id, title, code, price, size, image, alt
+         FROM order_items WHERE order_id = ? ORDER BY id ASC`,
+      )
+      .all(row.id)
+      .map((item) => ({
+        productId: item.product_id,
+        title: item.title,
+        code: item.code,
+        price: item.price,
+        size: item.size,
+        image: item.image,
+        alt: item.alt,
+      }));
+
+    return {
+      id: row.id,
+      number: row.number,
+      createdAt: row.created_at,
+      status: row.status,
+      items,
+      customer: {
+        name: row.customer_name,
+        phone: row.customer_phone,
+        email: row.customer_email,
+        city: row.city,
+        address: row.address ?? '',
+        comment: row.comment ?? '',
+      },
+      delivery: row.delivery,
+      subtotal: row.subtotal,
+      shipping: row.shipping,
+      total: row.total,
+    };
+  }
+
+  function getOrderById(id) {
+    const row = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    return row ? mapOrder(row) : null;
+  }
+
   return {
     listProducts(filters) {
       const where = [];
@@ -68,6 +118,107 @@ function createRepo(db) {
       return row ? mapProduct(row) : null;
     },
 
+    createOrder({ clientId, items, customer, delivery }) {
+      const getProductRow = db.prepare('SELECT * FROM products WHERE id = ?');
+      const sell = db.prepare(
+        "UPDATE products SET status = 'sold' WHERE id = ? AND status = 'available'",
+      );
+      const insertOrder = db.prepare(`
+        INSERT INTO orders (
+          number, client_id, created_at, status, customer_name, customer_phone,
+          customer_email, city, address, comment, delivery, subtotal, shipping, total
+        ) VALUES (NULL, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const setNumber = db.prepare('UPDATE orders SET number = ? WHERE id = ?');
+      const insertItem = db.prepare(`
+        INSERT INTO order_items (order_id, product_id, title, code, price, size, image, alt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        let subtotal = 0;
+        const rows = [];
+
+        for (const item of items) {
+          const row = getProductRow.get(item.productId);
+          if (!row) {
+            throw new ApiError(404, 'NOT_FOUND', `Вещь ${item.productId} не найдена`);
+          }
+          if (row.status !== 'available') {
+            throw new ApiError(
+              409,
+              'PRODUCT_SOLD',
+              `Вещь ${row.code} уже продана`,
+              { items: 'Уберите проданную вещь из корзины' },
+            );
+          }
+          rows.push(row);
+          subtotal += row.price;
+        }
+
+        const shipping = shippingFor(subtotal, delivery);
+        const total = subtotal + shipping;
+        const createdAt = new Date().toISOString();
+
+        for (const row of rows) {
+          const result = sell.run(row.id);
+          if (result.changes !== 1) {
+            throw new ApiError(
+              409,
+              'PRODUCT_SOLD',
+              `Вещь ${row.code} уже продана`,
+              { items: 'Уберите проданную вещь из корзины' },
+            );
+          }
+        }
+
+        const inserted = insertOrder.run(
+          clientId,
+          createdAt,
+          customer.name,
+          customer.phone,
+          customer.email,
+          customer.city,
+          customer.address,
+          customer.comment,
+          delivery,
+          subtotal,
+          shipping,
+          total,
+        );
+        const orderId = Number(inserted.lastInsertRowid);
+        const number = `AT-${createdAt.slice(0, 10).replaceAll('-', '')}-${String(orderId).padStart(4, '0')}`;
+        setNumber.run(number, orderId);
+
+        for (const row of rows) {
+          insertItem.run(
+            orderId,
+            row.id,
+            row.title,
+            row.code,
+            row.price,
+            row.size,
+            row.image,
+            row.alt,
+          );
+        }
+
+        db.exec('COMMIT');
+        return getOrderById(orderId);
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    getOrder(clientId, id) {
+      const row = db
+        .prepare('SELECT * FROM orders WHERE id = ? AND client_id = ?')
+        .get(Number(id), clientId);
+      return row ? mapOrder(row) : null;
+    },
+
     resetDemoData() {
       resetDemoData(db);
     },
@@ -78,4 +229,4 @@ function createRepo(db) {
   };
 }
 
-module.exports = { createRepo, mapProduct };
+module.exports = { createRepo, mapProduct, shippingFor };

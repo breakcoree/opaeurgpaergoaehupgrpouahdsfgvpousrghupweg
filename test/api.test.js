@@ -1,4 +1,4 @@
-const { test, before, after } = require('node:test');
+const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -76,4 +76,118 @@ test('GET /api/products/:id отдаёт вещь или 404', async () => {
   const missing = await fetch(`${base}/api/products/nope`);
   assert.equal(missing.status, 404);
   assert.equal((await missing.json()).error.code, 'NOT_FOUND');
+});
+
+const CLIENT = '11111111-1111-4111-8111-111111111111';
+
+function orderBody(overrides = {}) {
+  return {
+    items: [{ productId: 'at-001' }, { productId: 'at-002' }],
+    customer: {
+      name: 'Иван',
+      phone: '+7 900 000-00-00',
+      email: 'ivan@example.com',
+      city: 'Москва',
+      address: 'ул. Примерная, 1',
+      comment: '',
+    },
+    delivery: 'courier',
+    ...overrides,
+  };
+}
+
+async function postOrder(body, clientId = CLIENT) {
+  return fetch(`${base}/api/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Id': clientId,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+beforeEach(() => {
+  bundle.repo.resetDemoData();
+});
+
+test('заказ создаётся, сумма считается по базе', async () => {
+  const res = await postOrder(orderBody());
+  assert.equal(res.status, 201);
+  const { order } = await res.json();
+  assert.equal(order.status, 'new');
+  assert.equal(order.items.length, 2);
+  assert.equal(order.subtotal, 12000);
+  assert.equal(order.shipping, 0);
+  assert.equal(order.total, 12000);
+  assert.match(order.number, /^AT-\d{8}-\d{4}$/);
+
+  const jacket = await (await fetch(`${base}/api/products/at-001`)).json();
+  assert.equal(jacket.product.status, 'sold');
+});
+
+test('цена из запроса игнорируется', async () => {
+  const body = orderBody({
+    items: [{ productId: 'at-001', price: 1 }],
+    delivery: 'courier',
+  });
+  const res = await postOrder(body);
+  assert.equal(res.status, 201);
+  const { order } = await res.json();
+  assert.equal(order.subtotal, 7000);
+  assert.equal(order.shipping, 500);
+  assert.equal(order.total, 7500);
+});
+
+test('без клиентского id заказ не создаётся', async () => {
+  const res = await postOrder(orderBody(), '');
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error.code, 'VALIDATION_ERROR');
+});
+
+test('пустая корзина и плохой email дают ошибки по полям', async () => {
+  const empty = await postOrder(orderBody({ items: [] }));
+  assert.equal(empty.status, 400);
+  assert.ok((await empty.json()).error.fields.items);
+
+  const badEmail = await postOrder(
+    orderBody({
+      customer: { ...orderBody().customer, email: 'nope' },
+    }),
+  );
+  assert.equal(badEmail.status, 400);
+  assert.ok((await badEmail.json()).error.fields.email);
+});
+
+test('самовывоз не требует адреса, курьер требует', async () => {
+  const pickup = await postOrder(
+    orderBody({
+      customer: { ...orderBody().customer, address: '' },
+      delivery: 'pickup',
+    }),
+  );
+  assert.equal(pickup.status, 201);
+  assert.equal((await pickup.json()).order.shipping, 0);
+
+  const courier = await postOrder(
+    orderBody({
+      customer: { ...orderBody().customer, address: '' },
+      delivery: 'courier',
+    }),
+  );
+  assert.equal(courier.status, 400);
+  assert.ok((await courier.json()).error.fields.address);
+});
+
+test('проданную вещь заказать нельзя', async () => {
+  const res = await postOrder(orderBody({ items: [{ productId: 'at-003' }] }));
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).error.code, 'PRODUCT_SOLD');
+});
+
+test('два параллельных заказа одной вещи: один успех, один 409', async () => {
+  const body = orderBody({ items: [{ productId: 'at-001' }] });
+  const responses = await Promise.all([postOrder(body), postOrder(body)]);
+  const statuses = responses.map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 409]);
 });

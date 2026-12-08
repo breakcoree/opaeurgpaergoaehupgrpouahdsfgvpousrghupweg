@@ -4,6 +4,7 @@ const CATEGORIES = ['outerwear', 'shoes', 'bottoms'];
 const CONDITIONS = ['A', 'B', 'C'];
 const STATUSES = ['available', 'sold'];
 const SORTS = ['new', 'price-asc', 'price-desc'];
+const DELIVERIES = ['courier', 'pvz', 'pickup'];
 
 function fail(fields) {
   throw new ApiError(400, 'VALIDATION_ERROR', 'Проверьте поля', fields);
@@ -41,4 +42,73 @@ function validateProductQuery(query = {}) {
   };
 }
 
-module.exports = { validateProductQuery };
+function normalizePhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+    return `+7${digits.slice(1)}`;
+  }
+  if (digits.length === 10) {
+    return `+7${digits}`;
+  }
+  return null;
+}
+
+function isEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+}
+
+function validateOrder(body = {}) {
+  const fields = {};
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  const ids = [];
+
+  for (const item of rawItems) {
+    const id = asString(item && item.productId);
+    if (!id) {
+      fields.items = 'Укажите вещи из каталога';
+      break;
+    }
+    if (!ids.includes(id)) ids.push(id);
+  }
+
+  if (rawItems.length === 0) fields.items = 'Корзина пуста';
+  if (ids.length > 10) fields.items = 'В одном заказе не больше 10 вещей';
+  if (!fields.items && rawItems.length !== ids.length) {
+    fields.items = 'Вещи не должны повторяться';
+  }
+
+  const customer = body.customer && typeof body.customer === 'object' ? body.customer : {};
+  const name = asString(customer.name);
+  const phone = normalizePhone(customer.phone);
+  const email = asString(customer.email).toLowerCase();
+  const city = asString(customer.city);
+  const address = asString(customer.address);
+  const comment = asString(customer.comment);
+  const delivery = asString(body.delivery);
+
+  if (name.length < 2 || name.length > 60) fields.name = 'Имя от 2 до 60 символов';
+  if (!phone) fields.phone = 'Телефон в формате +7 900 000-00-00';
+  if (!isEmail(email)) fields.email = 'Некорректный email';
+  if (city.length < 2 || city.length > 60) fields.city = 'Город от 2 до 60 символов';
+  if (!DELIVERIES.includes(delivery)) fields.delivery = 'Выберите способ доставки';
+  if (delivery !== 'pickup' && (address.length < 5 || address.length > 160)) {
+    fields.address = 'Адрес от 5 до 160 символов';
+  }
+  if (address.length > 160) fields.address = 'Адрес до 160 символов';
+  if (comment.length > 500) fields.comment = 'Комментарий до 500 символов';
+
+  if (Object.keys(fields).length > 0) fail(fields);
+
+  return {
+    items: ids.map((productId) => ({ productId })),
+    customer: { name, phone, email, city, address, comment },
+    delivery,
+  };
+}
+
+module.exports = {
+  validateProductQuery,
+  validateOrder,
+  normalizePhone,
+  isEmail,
+};
