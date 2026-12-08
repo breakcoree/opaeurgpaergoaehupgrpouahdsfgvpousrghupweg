@@ -431,6 +431,10 @@
   fill: currentColor;
 }
 
+.btn--favorite.is-active .icon {
+  fill: currentColor;
+}
+
 @media (max-width: 760px) {
   .drop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

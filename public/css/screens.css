@@ -268,10 +268,18 @@
 
 .catalog__bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+}
+
+.catalog__search {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .search {
@@ -296,14 +304,19 @@
 
 .sort {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
   white-space: nowrap;
 }
 
 .sort .select {
   min-height: 44px;
   padding: 8px 10px;
+}
+
+.catalog__results {
+  min-width: 0;
 }
 
 .catalog__count {
