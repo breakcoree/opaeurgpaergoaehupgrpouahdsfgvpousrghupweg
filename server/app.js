@@ -1,21 +1,44 @@
 const express = require('express');
-const { openDb } = require('./db');
+const { openDb, initDb } = require('./db');
+const { createRepo } = require('./repo');
+const { validateProductQuery } = require('./validate');
 const { ApiError } = require('./errors');
 
 function createApp({ dbPath, quiet = false } = {}) {
-  const db = openDb(dbPath);
+  const db = initDb(openDb(dbPath));
+  const repo = createRepo(db);
   const app = express();
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
 
   app.get('/api/health', (req, res) => {
-    const row = db.prepare('SELECT 1 AS ok').get();
     res.json({
       status: 'ok',
-      db: row.ok === 1 ? 'ok' : 'error',
+      db: repo.health() ? 'ok' : 'error',
       uptime: Math.round(process.uptime()),
     });
+  });
+
+  app.get('/api/products', (req, res, next) => {
+    try {
+      const filters = validateProductQuery(req.query);
+      res.json(repo.listProducts(filters));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/products/:id', (req, res, next) => {
+    try {
+      const product = repo.getProduct(req.params.id);
+      if (!product) {
+        throw new ApiError(404, 'NOT_FOUND', 'Вещь не найдена');
+      }
+      res.json({ product });
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use((err, req, res, next) => {
@@ -30,7 +53,7 @@ function createApp({ dbPath, quiet = false } = {}) {
     });
   });
 
-  return { app, db };
+  return { app, db, repo };
 }
 
 module.exports = { createApp };
