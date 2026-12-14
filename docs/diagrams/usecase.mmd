@@ -1,30 +1,17 @@
 flowchart LR
-  buyer((Покупатель))
-  seller((Продавец))
-  subgraph system["AvitoType"]
-    uc1([Смотреть каталог])
-    uc2([Искать и фильтровать])
-    uc3([Открыть вещь])
-    uc4([Добавить в избранное])
-    uc5([Добавить в корзину])
-    uc6([Оформить заказ])
-    uc7([Смотреть заказы])
-    uc8([Отменить заказ])
-    uc9([Написать сообщение])
-    uc10([Считать выручку])
-    uc11([Переключить тему])
+  Guest([Гость])
+  Buyer([Покупатель])
+  Owner([Владелец])
+  Admin([Администратор])
+  subgraph Avito["AvitoType"]
+    Catalog["Смотреть каталог и карточки"]
+    Account["Войти или зарегистрировать покупателя"]
+    Shop["Корзина, оформление и свои заказы"]
+    Listings["Объявления, фото, дефекты и удаление"]
+    History["История всех заказов и отмена"]
+    Accounts["Список аккаунтов"]
   end
-  buyer --> uc1
-  buyer --> uc2
-  buyer --> uc3
-  buyer --> uc4
-  buyer --> uc5
-  buyer --> uc6
-  buyer --> uc7
-  buyer --> uc8
-  buyer --> uc9
-  buyer --> uc11
-  seller --> uc10
-  uc2 -.-> uc3
-  uc3 -.-> uc5
-  uc5 -.-> uc6
+  Guest --> Catalog & Account
+  Buyer --> Catalog & Shop
+  Owner --> Shop & Listings & History & Accounts
+  Admin --> History & Accounts

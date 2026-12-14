@@ -1,53 +1,63 @@
 erDiagram
-  PRODUCT ||--o{ ORDER_ITEM : "входит в"
-  ORDER ||--|{ ORDER_ITEM : "содержит"
-  PRODUCT {
+  USERS ||--o{ SESSIONS : "имеет"
+  USERS ||--o{ CART_ITEMS : "добавляет"
+  PRODUCTS ||--o{ CART_ITEMS : "в корзине"
+  USERS o|..o{ ORDERS : "client_id, без FK"
+  ORDERS ||--|{ ORDER_ITEMS : "содержит"
+  PRODUCTS ||--o{ ORDER_ITEMS : "исходный товар"
+  PRODUCTS ||--o{ PRODUCT_IMAGES : "версии фото"
+  PRODUCTS ||--o| REMOVED_PRODUCTS : "скрытие"
+  USERS ||--o| SITE_OWNER : "владелец"
+
+  USERS {
     TEXT id PK
-    TEXT code UK
-    TEXT title
-    TEXT category
-    TEXT size
-    TEXT condition
-    INTEGER price
-    TEXT status
-    TEXT drop_name
-    TEXT description
-    TEXT defects
-    TEXT measurements
-    TEXT image
-    TEXT alt
+    TEXT email UK "логин аккаунта"
+    TEXT role
+    TEXT password_hash
+    TEXT salt
   }
-  ORDER {
-    INTEGER id PK
-    TEXT number UK
-    TEXT client_id
-    TEXT created_at
+  SESSIONS {
+    TEXT token_hash PK
+    TEXT user_id FK
+    INTEGER expires_at
+  }
+  SITE_OWNER {
+    INTEGER singleton PK
+    TEXT user_id FK,UK
+  }
+  PRODUCTS {
+    TEXT id PK
     TEXT status
-    TEXT customer_name
-    TEXT customer_phone
-    TEXT customer_email
-    TEXT city
-    TEXT address
-    TEXT delivery
-    INTEGER subtotal
-    INTEGER shipping
+    TEXT title
+    INTEGER price
+    TEXT defects "JSON"
+    TEXT image "адрес текущего фото"
+  }
+  CART_ITEMS {
+    TEXT user_id PK,FK
+    TEXT product_id PK,FK
+  }
+  ORDERS {
+    INTEGER id PK
+    TEXT client_id
+    TEXT number UK
+    TEXT status
     INTEGER total
   }
-  ORDER_ITEM {
+  ORDER_ITEMS {
     INTEGER id PK
     INTEGER order_id FK
     TEXT product_id FK
-    TEXT title
-    TEXT code
-    INTEGER price
-    TEXT size
-    TEXT image
+    TEXT title "на момент покупки"
+    INTEGER price "на момент покупки"
+    TEXT image "на момент покупки"
   }
-  MESSAGE {
-    INTEGER id PK
-    TEXT client_id
-    TEXT created_at
-    TEXT name
-    TEXT email
-    TEXT text
+  PRODUCT_IMAGES {
+    TEXT id PK
+    TEXT product_id FK
+    TEXT mime_type
+    BLOB content
+  }
+  REMOVED_PRODUCTS {
+    TEXT product_id PK,FK
   }

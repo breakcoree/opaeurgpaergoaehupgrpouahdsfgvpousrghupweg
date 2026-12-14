@@ -1,6 +1,13 @@
 stateDiagram-v2
-  [*] --> new: POST /api/orders
-  new --> cancelled: PATCH /api/orders/:id/cancel
-  cancelled --> [*]
-  note right of new : вещи sold, транзакция
-  note right of cancelled : вещи available
+  state "Активен (new)" as Active
+  state "Отменён (cancelled)" as Cancelled
+  [*] --> Active: Заказ записан в транзакции
+  Active --> Cancelled: Отмена покупателем или через админ-панель
+  note right of Active
+    Товар получает статус sold.
+    Позиции хранят цену и фото на момент покупки.
+  end note
+  note right of Cancelled
+    Товар снова доступен, если владелец его не удалил.
+    Отменённый заказ остаётся в истории.
+  end note

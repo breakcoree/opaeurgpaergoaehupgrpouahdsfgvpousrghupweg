@@ -1,24 +1,16 @@
 flowchart TB
   subgraph Browser["Браузер"]
-    UI["SPA: экраны и роутер"]
-    Store["localStorage: корзина, избранное, client id, тема"]
-    UI <--> Store
+    direction LR
+    SPA["HTML, CSS и JavaScript<br/>Hash-маршруты и экраны"] <--> Local["localStorage<br/>Тема и избранное"]
   end
-  subgraph Server["Node.js Express"]
+  subgraph Server["Node.js и Express"]
     Static["Статика public/"]
     API["REST API"]
-    Validate["Валидация и ошибки"]
-    Repo["Репозиторий и транзакции"]
-    API --> Validate --> Repo
+    Auth["Сессия и права<br/>Защищённые маршруты"]
+    Repo["Валидация, запросы и транзакции"]
+    API --> Auth
+    API --> Repo
   end
-  subgraph DB["SQLite"]
-    Products[("products")]
-    Orders[("orders, order_items")]
-    Messages[("messages")]
-  end
-  UI -->|"fetch /api"| API
-  Static -->|"HTML, CSS, JS"| UI
-  Repo --> Products
-  Repo --> Orders
-  Repo --> Messages
-  Volume[("Docker volume /data")] --- DB
+  SPA -->|"Страницы и ресурсы"| Static
+  SPA <-->|"JSON, cookie и загруженные фото"| API
+  Repo --> DB[("SQLite<br/>Каталог, корзины, заказы, фотографии и сессии")]

@@ -1,5 +1,15 @@
 stateDiagram-v2
-  [*] --> available
-  available --> sold: заказ
-  sold --> available: отмена
-  sold --> [*]
+  state "В наличии (available)" as Available
+  state "Продано (sold)" as Sold
+  state "Скрыт из каталога" as Removed
+  [*] --> Available: Публикация
+  Available --> Sold: Оформлен заказ
+  Sold --> Available: Заказ отменён
+  Available --> Removed: Владелец удалил товар
+  Sold --> Removed: Владелец удалил товар
+  Removed --> Removed: Отмена заказа не возвращает товар на витрину
+  note right of Removed
+    Строка остаётся в products.
+    Отметка хранится в removed_products.
+    Позиции старых заказов сохраняются.
+  end note

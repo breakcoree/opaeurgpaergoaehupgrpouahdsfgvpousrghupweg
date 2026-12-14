@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  actor O as Владелец
+  participant B as Редактор
+  participant A as API
+  participant D as SQLite
+  O->>B: Заполняет поля, дефекты и выбирает фото
+  B->>A: POST или PUT /api/seller/products
+  A->>A: Проверяет права, поля и файл до 3 МБ
+  A->>D: Сохраняет карточку и байты фото в транзакции
+  A-->>B: Обновлённая карточка
+  opt Владелец удаляет товар
+    O->>B: Подтверждает удаление
+    B->>A: DELETE /api/seller/products/:id
+    A->>D: Помечает товар удалённым и очищает корзины
+    Note over D: Старые позиции заказов сохраняются
+    A-->>B: 204
+  end
