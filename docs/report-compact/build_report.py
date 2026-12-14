@@ -614,7 +614,7 @@ def main():
 public/  index.html, css/, js/, assets/
 test/    api.test.js
 deploy/  nginx.conf.example, README.md
-docs/    design.md, diagrams/, screenshots/, report-compact/"""
+docs/    diagrams/, screenshots/, report-compact/"""
     )
     p(
         "Стек выбран под учебный проект: без сборщика, без TypeScript и без нативных модулей. "

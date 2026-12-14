@@ -393,7 +393,7 @@ add_text(slide, 0.8, 4.45, 11.5, 0.4,
          13, color=TEXT)
 add_text(slide, 0.8, 5.3, 11.5, 0.7, "Спасибо. Вопросы?", 30, True, TEXT)
 add_text(slide, 0.8, 6.15, 11.5, 0.4,
-         "Документация: docs/design.md, docs/verification.md, docs/report/.",
+         "Документация: docs/report/.",
          11, color=MUTED)
 
 prs.save(OUT)

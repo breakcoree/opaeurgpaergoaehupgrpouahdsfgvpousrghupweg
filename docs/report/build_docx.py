@@ -737,7 +737,7 @@ server/  index.js, app.js, db.js, schema.sql, seed.js, repo.js, validate.js
 public/  index.html, css/, js/, assets/
 test/    api.test.js
 deploy/  nginx.conf.example, README.md
-docs/    design.md, verification.md, diagrams/, screenshots/, report/
+docs/    diagrams/, screenshots/, report/
 Dockerfile, docker-compose.yml, .github/workflows/ci.yml"""
     )
     h2("6.2. Клиент")
@@ -1067,7 +1067,6 @@ npm run backup"""
     p(
         "На 360 px проверены все 12 маршрутов: главная, каталог, вещь, избранное, корзина, оформление, успех, "
         "заказы, о проекте, контакты, продавец и 404. Правый край шапки 342 px при ширине 360, переполнения нет. "
-        "Подробный журнал лежит в docs/verification.md."
     )
     p(
         "Ограничения проверки: Docker в окружении не установлен, docker compose up локально не запускался. "

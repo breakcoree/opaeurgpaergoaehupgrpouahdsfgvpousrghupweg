@@ -385,7 +385,7 @@ for index, (value, label) in enumerate(numbers):
     add_text(slide, left, 3.1, 2.4, 0.35, label, 11, False, MUTED, font="Cascadia Mono")
 add_text(slide, 0.7, 4.35, 11.6, 0.4, "Следующие шаги: авторизация, оплата, PostgreSQL, админка и реальный деплой.", 13, False, TEXT)
 add_text(slide, 0.7, 5.3, 11.6, 0.7, "Спасибо. Вопросы?", 30, True, TEXT, font="Unbounded")
-add_text(slide, 0.7, 6.2, 11.6, 0.3, "Документация: docs/design.md, docs/verification.md, docs/report-compact/.", 9.5, False, MUTED, font="Cascadia Mono")
+add_text(slide, 0.7, 6.2, 11.6, 0.3, "Документация: docs/report-compact/.", 9.5, False, MUTED, font="Cascadia Mono")
 add_notes(slide, "Получилось 12 экранов, 11 лотов в демо-каталоге, 18 тестов и две темы. "
                  "У каждой роли есть реальный код и артефакт. Дальше: авторизация, оплата, PostgreSQL, "
                  "админка и реальный деплой. Спасибо! Готовы ответить на вопросы.")
