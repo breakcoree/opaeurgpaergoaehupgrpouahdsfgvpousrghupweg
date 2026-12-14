@@ -6,7 +6,7 @@ test
 deploy
 .git
 .github
-.superpowers
+.*
 *.log
 .env
 README.md
