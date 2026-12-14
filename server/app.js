@@ -4,6 +4,8 @@ const { openDb, initDb } = require('./db');
 const { createRepo } = require('./repo');
 const { validateProductQuery, validateOrder, validateMessage } = require('./validate');
 const { ApiError } = require('./errors');
+const { createAuth } = require('./auth');
+const { createMarketplace } = require('./marketplace');
 
 const CLIENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,6 +34,8 @@ function getClientId(req) {
 function createApp({ dbPath, quiet = false } = {}) {
   const db = initDb(openDb(dbPath));
   const repo = createRepo(db);
+  const auth = createAuth(db);
+  const market = createMarketplace(db);
   const app = express();
 
   app.disable('x-powered-by');
@@ -58,7 +62,119 @@ function createApp({ dbPath, quiet = false } = {}) {
     });
   }
 
+  app.use('/api/seller/products', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    auth.requireRole(req, 'seller');
+    next();
+  }, express.json({ limit: '4210kb' }));
   app.use(express.json({ limit: '16kb' }));
+  app.use(['/api/auth', '/api/cart', '/api/orders', '/api/seller', '/api/admin'], (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
+  // Limit password hashing per address within each fixed window.
+  const attempts = new Map();
+  let nextWindow = Date.now() + 15 * 60 * 1000;
+  function limitAuth(req, res, next) {
+    const now = Date.now();
+    if (now >= nextWindow) {
+      attempts.clear();
+      nextWindow = now + 15 * 60 * 1000;
+    }
+    const count = attempts.get(req.ip) || 0;
+    if (count >= 30 || (!attempts.has(req.ip) && attempts.size >= 10000)) {
+      res.setHeader('Retry-After', String(Math.ceil((nextWindow - now) / 1000)));
+      throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Слишком много попыток. Попробуйте позже');
+    }
+    attempts.set(req.ip, count + 1);
+    next();
+  }
+
+  app.post('/api/auth/register', limitAuth, async (req, res) => {
+    if (req.body?.role !== undefined && req.body.role !== 'buyer') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Регистрация доступна только покупателям');
+    }
+    const user = await auth.createUser(req.body, 'buyer');
+    auth.startSession(req, res, user);
+    res.status(201).json({ user });
+  });
+
+  app.post('/api/auth/login', limitAuth, async (req, res) => {
+    const user = await auth.login(req);
+    auth.startSession(req, res, user);
+    res.json({ user });
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    res.json({ user: auth.userFor(req) });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    auth.endSession(req, res);
+    res.status(204).end();
+  });
+
+  app.get('/api/cart', (req, res) => {
+    const { id } = auth.requireRole(req, 'buyer');
+    res.json({ items: market.cart(id) });
+  });
+
+  app.put('/api/cart/:productId', (req, res) => {
+    const { id } = auth.requireRole(req, 'buyer');
+    res.json({ items: market.addToCart(id, req.params.productId) });
+  });
+
+  app.delete('/api/cart/:productId', (req, res) => {
+    const { id } = auth.requireRole(req, 'buyer');
+    res.json({ items: market.removeFromCart(id, req.params.productId) });
+  });
+
+  app.get('/api/seller', (req, res) => {
+    auth.requireRole(req, 'seller');
+    res.json(market.sellerDashboard());
+  });
+
+  app.post('/api/seller/products', (req, res) => {
+    const product = market.saveListing(req.body);
+    res.status(201).json({ product });
+  });
+
+  app.put('/api/seller/products/:id', (req, res) => {
+    res.json({ product: market.saveListing(req.body, req.params.id) });
+  });
+
+  app.delete('/api/seller/products/:id', (req, res) => {
+    market.removeListing(req.params.id);
+    res.status(204).end();
+  });
+
+  app.get('/api/product-images/:id', (req, res) => {
+    const photo = market.getImage(req.params.id);
+    if (!photo) throw new ApiError(404, 'NOT_FOUND', 'Фото не найдено');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.type(photo.mime_type).send(Buffer.from(photo.content));
+  });
+
+  app.get('/api/admin', (req, res) => {
+    auth.requireRole(req, 'admin');
+    res.json(market.adminDashboard());
+  });
+
+  app.get('/api/admin/orders/:id', (req, res) => {
+    auth.requireRole(req, 'admin');
+    const orderId = Number(req.params.id);
+    const order = Number.isSafeInteger(orderId) && orderId > 0 && repo.getOrderById(orderId);
+    if (!order) throw new ApiError(404, 'NOT_FOUND', 'Заказ не найден');
+    const { items, delivery, subtotal, shipping, total } = order;
+    res.json({ items, delivery, subtotal, shipping, total });
+  });
+
+  app.patch('/api/admin/orders/:id/cancel', (req, res) => {
+    const { id } = auth.requireRole(req, 'admin');
+    const { number, status } = repo.cancelOrder(id, req.params.id, { admin: true });
+    res.json({ order: { number, status } });
+  });
 
   app.get('/api/health', (req, res) => {
     let dbOk = false;
@@ -104,7 +220,7 @@ function createApp({ dbPath, quiet = false } = {}) {
 
   app.post('/api/orders', (req, res, next) => {
     try {
-      const clientId = getClientId(req);
+      const { id: clientId } = auth.requireRole(req, 'buyer');
       const payload = validateOrder(req.body);
       const order = repo.createOrder({ clientId, ...payload });
       res.status(201).json({ order });
@@ -115,7 +231,7 @@ function createApp({ dbPath, quiet = false } = {}) {
 
   app.get('/api/orders', (req, res, next) => {
     try {
-      const clientId = getClientId(req);
+      const { id: clientId } = auth.requireRole(req, 'buyer');
       res.json({ items: repo.listOrders(clientId) });
     } catch (error) {
       next(error);
@@ -124,7 +240,7 @@ function createApp({ dbPath, quiet = false } = {}) {
 
   app.get('/api/orders/:id', (req, res, next) => {
     try {
-      const clientId = getClientId(req);
+      const { id: clientId } = auth.requireRole(req, 'buyer');
       const order = repo.getOrder(clientId, req.params.id);
       if (!order) {
         throw new ApiError(404, 'NOT_FOUND', 'Заказ не найден');
@@ -137,7 +253,7 @@ function createApp({ dbPath, quiet = false } = {}) {
 
   app.patch('/api/orders/:id/cancel', (req, res, next) => {
     try {
-      const clientId = getClientId(req);
+      const { id: clientId } = auth.requireRole(req, 'buyer');
       res.json({ order: repo.cancelOrder(clientId, req.params.id) });
     } catch (error) {
       next(error);

@@ -2,7 +2,7 @@ server {
     listen 80;
     server_name example.com;
 
-    client_max_body_size 20k;
+    client_max_body_size 5m; # Uploads are limited again by the application.
 
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
@@ -25,7 +25,7 @@ server {
 #     ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
 #     include /etc/letsencrypt/options-ssl-nginx.conf;
 #     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-#     client_max_body_size 20k;
+#     client_max_body_size 5m; # Uploads are limited again by the application.
 #     location / {
 #         proxy_pass http://127.0.0.1:3000;
 #         proxy_http_version 1.1;

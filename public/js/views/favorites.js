@@ -18,8 +18,8 @@ AT.views.favorites = async function favorites() {
 
   const body = items.length === 0
     ? AT.views.emptyState({
-        title: 'В избранном пусто',
-        text: 'Откройте каталог и отметьте вещь сердечком, чтобы вернуться к ней позже.',
+        title: 'Ооо... а сердечек-то нееет 0__o',
+        text: 'Загляни в каталоог и тыкни сердечко, если чё-нибуть приглянулось ^_^',
         href: '#/catalog',
         action: 'В каталог',
       })

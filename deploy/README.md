@@ -18,7 +18,7 @@ curl http://localhost:3000/api/health
 
 Ожидается `{"status":"ok","db":"ok",...}`.
 
-Демо сбрасывается командой `npm run reset`, копия базы делается командой `npm run backup` в `backups/`.
+Исходный каталог восстанавливается командой `npm run reset`, копия базы делается командой `npm run backup` в `backups/`.
 
 ## Docker
 
@@ -46,7 +46,7 @@ docker compose down
 
 В окружении сборки Docker не установлен. Файлы проверены статически, запуск `docker compose up` не выполнялся.
 
-## Сброс демо в Docker
+## Восстановление каталога в Docker
 
 ```bash
 docker compose exec app node server/reset.js

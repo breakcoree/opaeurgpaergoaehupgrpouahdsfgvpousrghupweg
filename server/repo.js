@@ -71,6 +71,8 @@ function createRepo(db) {
   }
 
   return {
+    getOrderById,
+
     listProducts(filters) {
       const where = [];
       const params = [];
@@ -104,22 +106,22 @@ function createRepo(db) {
       }[filters.sort];
 
       const total = db
-        .prepare(`SELECT COUNT(*) AS n FROM products${whereSql}`)
+        .prepare(`SELECT COUNT(*) AS n FROM catalog_products${whereSql}`)
         .get(...params).n;
       const rows = db
-        .prepare(`SELECT * FROM products${whereSql}${orderSql}`)
+        .prepare(`SELECT * FROM catalog_products${whereSql}${orderSql}`)
         .all(...params);
 
       return { items: rows.map(mapProduct), total };
     },
 
     getProduct(id) {
-      const row = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+      const row = db.prepare('SELECT * FROM catalog_products WHERE id = ?').get(id);
       return row ? mapProduct(row) : null;
     },
 
     createOrder({ clientId, items, customer, delivery }) {
-      const getProductRow = db.prepare('SELECT * FROM products WHERE id = ?');
+      const getProductRow = db.prepare('SELECT * FROM catalog_products WHERE id = ?');
       const sell = db.prepare(
         "UPDATE products SET status = 'sold' WHERE id = ? AND status = 'available'",
       );
@@ -193,7 +195,9 @@ function createRepo(db) {
         const number = `AT-${localDate}-${String(orderId).padStart(4, '0')}`;
         setNumber.run(number, orderId);
 
+        const removeCartItem = db.prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?');
         for (const row of rows) {
+          removeCartItem.run(clientId, row.id);
           insertItem.run(
             orderId,
             row.id,
@@ -230,13 +234,13 @@ function createRepo(db) {
       return rows.map(mapOrder);
     },
 
-    cancelOrder(clientId, id) {
+    cancelOrder(clientId, id, { admin = false } = {}) {
       const orderId = Number(id);
       db.exec('BEGIN IMMEDIATE');
       try {
-        const row = db
-          .prepare('SELECT * FROM orders WHERE id = ? AND client_id = ?')
-          .get(orderId, clientId);
+        const row = admin
+          ? db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId)
+          : db.prepare('SELECT * FROM orders WHERE id = ? AND client_id = ?').get(orderId, clientId);
         if (!row) {
           throw new ApiError(404, 'NOT_FOUND', 'Заказ не найден');
         }

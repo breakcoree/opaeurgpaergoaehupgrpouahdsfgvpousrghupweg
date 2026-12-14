@@ -8,4 +8,4 @@ const db = initDb(openDb(dbPath));
 
 createRepo(db).resetDemoData();
 db.close();
-console.log('Демо-данные восстановлены:', dbPath);
+console.log('Исходный каталог восстановлен:', dbPath);

@@ -13,11 +13,10 @@ AT.views.home = async function home() {
     };
   }
 
-  const hero = items[0];
+  const hero = items.find((product) => product.status === 'available') || items[0];
   const available = items.filter((product) => product.status === 'available').length;
-  const sold = items.length - available;
   const heroStatus = hero.status === 'sold' ? ' · продано' : '';
-  const cards = items.map(AT.views.productCard).join('');
+  const cards = items.slice(0, 4).map(AT.views.productCard).join('');
   const conditions = ['A', 'B', 'C'].map((code) => {
     const info = AT.views.conditionInfo(code);
     return `<div class="condition-row">
@@ -28,45 +27,31 @@ AT.views.home = async function home() {
 
   return {
     title: 'AvitoType: архивный стритвир',
-    html: `<section class="hero">
-      <div class="wrap hero__grid">
-        <div class="hero__copy">
-          <p class="kicker">Дроп 001 / 26SS</p>
-          <h1 class="hero__title"><span>Архив,</span> <span>который</span> <span>не вернётся</span></h1>
-          <p class="hero__text">Вещи первого дропа. Один экземпляр каждой. Состояние, дефекты и замеры указаны честно, без обещаний «как новое».</p>
-          <div class="hero__actions">
-            <a class="btn btn--primary" href="#/catalog">Смотреть дроп</a>
-            <a class="btn btn--ghost" href="#/about">Как мы проверяем</a>
+    html: `<section class="hero" aria-labelledby="home-title">
+      <div class="wrap">
+        <div class="hero__grid">
+          <div class="hero__copy">
+            <p class="kicker">Сезон 26SS</p>
+            <h1 class="hero__title" id="home-title">Архивный <span>стритвир</span></h1>
+            <p class="hero__text">Вещи в единственном экземпляре. Замеры и следы носки указаны в каждой карточке.</p>
+            <form class="hero__search" id="home-search" role="search">
+              <label class="sr-only" for="home-query">Поиск по каталогу</label>
+              <div class="search">
+                ${u.icon('search')}
+                <input class="input" type="search" id="home-query" name="q" maxlength="80" placeholder="Например, бомбер">
+              </div>
+              <button class="btn btn--primary" type="submit">Найти</button>
+            </form>
+            <a class="text-link hero__browse" href="#/catalog?status=available">Смотреть в наличии <span aria-hidden="true">↗</span></a>
           </div>
-          <div class="hero__meta">
-            <span><strong>${items.length}</strong> лотов</span>
-            <span><strong>${available}</strong> в наличии</span>
-            <span>дроп 001 / 26ss</span>
-          </div>
+          <a class="hero__media" href="#/product/${encodeURIComponent(hero.id)}">
+            <img class="hero__image" src="${u.escapeHtml(hero.image)}" alt="" width="800" height="1000" fetchpriority="high" decoding="async">
+            <span class="hero__tag">
+              <span><small>В фокусе</small><b>${u.escapeHtml(hero.title)}</b></span>
+              <span>${u.formatPrice(hero.price)}${heroStatus}</span>
+            </span>
+          </a>
         </div>
-        <div class="hero__media">
-          <img class="hero__image" src="${u.escapeHtml(hero.image)}" alt="${u.escapeHtml(hero.alt)}" width="800" height="1000" fetchpriority="high" decoding="async">
-          <span class="hero__vertical">26SS / archive</span>
-          <span class="hero__tag"><b>${u.escapeHtml(hero.code)}</b>${u.formatPrice(hero.price)}${heroStatus}</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="manifest-band" aria-label="Состав дропа">
-      <div class="wrap manifest-band__inner">
-        <div class="manifest-band__stat">
-          <span class="manifest-band__num">${items.length}</span>
-          <span class="manifest-band__label">лотов в дропе</span>
-        </div>
-        <div class="manifest-band__stat">
-          <span class="manifest-band__num">${available}</span>
-          <span class="manifest-band__label">в наличии</span>
-        </div>
-        <div class="manifest-band__stat">
-          <span class="manifest-band__num">${sold}</span>
-          <span class="manifest-band__label">продано</span>
-        </div>
-        <p class="manifest-band__note">Один экземпляр каждой вещи. Состояние, дефекты и замеры проверены вручную.</p>
       </div>
     </section>
 
@@ -74,10 +59,10 @@ AT.views.home = async function home() {
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="kicker">Дроп 001</p>
-            <h2 class="section-title">Свежий дроп</h2>
+            <h2 class="section-title">Первый дроп</h2>
+            <p class="section-sub">${items.length} ${u.plural(items.length, ['лот', 'лота', 'лотов'])} · ${available} в наличии</p>
           </div>
-          <a class="section-link text-link" href="#/catalog">Весь каталог</a>
+          <a class="section-link text-link" href="#/catalog">Весь каталог <span aria-hidden="true">↗</span></a>
         </div>
         <div class="drop-grid">${cards}</div>
       </div>
@@ -87,7 +72,6 @@ AT.views.home = async function home() {
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="kicker">Правила склада</p>
             <h2 class="section-title">Что значит состояние</h2>
           </div>
         </div>
@@ -103,7 +87,7 @@ AT.views.home = async function home() {
               <p><strong>Пункт выдачи</strong> 300 ₽</p>
               <p><strong>Самовывоз</strong> бесплатно, адрес склада подтвердим в переписке</p>
             </div>
-            <p class="demo-note">Демо-проект: оплата и доставка не подключены.</p>
+            <p class="info-note">Сайт рассчитывает стоимость доставки. Отправка заказов недоступна.</p>
           </div>
         </div>
       </div>
@@ -117,5 +101,13 @@ AT.views.home = async function home() {
       </div>
       <a class="btn btn--ghost" href="#/seller">Открыть калькулятор</a>
     </section>`,
+    mount() {
+      document.getElementById('home-search').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const q = event.currentTarget.elements.q.value.trim();
+        const query = q ? `?${new URLSearchParams({ q })}` : '';
+        AT.app.navigate(`#/catalog${query}`);
+      });
+    },
   };
 };

@@ -4,8 +4,8 @@ AT.views.orders = async function orders() {
 
   const head = `<div class="page-head">
     <p class="kicker">История</p>
-    <h1 class="page-title">Заказы</h1>
-    <p class="page-sub">Заказы привязаны к этому браузеру. Оплата и доставка не подключены.</p>
+    <h1 class="page-title">Мои заказы</h1>
+    <p class="page-sub">Здесь собраны покупки вашего аккаунта.</p>
   </div>`;
 
   if (items.length === 0) {

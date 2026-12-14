@@ -1,0 +1,245 @@
+/* Shared motion for AvitoType's page changes and interactive states. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-enter: cubic-bezier(.16, 1, .3, 1);
+    --motion-exit: cubic-bezier(.4, 0, 1, 1);
+    --motion-page: 340ms;
+  }
+
+  body,
+  .site-header,
+  .site-footer,
+  .hero__grid,
+  .filters,
+  .checkout-summary,
+  .order-card,
+  .cart-row,
+  .cart-summary,
+  .receipt {
+    transition:
+      background-color 240ms var(--ease),
+      border-color 240ms var(--ease),
+      color 240ms var(--ease);
+  }
+
+  #app > :is(.page, .success, .not-found) {
+    animation: motion-fade var(--motion-page) var(--motion-enter) backwards;
+  }
+
+  #app :is(.page-head, .product__info, .receipt, .not-found__code) {
+    animation: motion-in 420ms var(--motion-enter) backwards;
+  }
+
+  #app .product__media {
+    animation: motion-in 440ms 30ms var(--motion-enter) backwards;
+  }
+
+  .hero__copy > *,
+  .hero__media,
+  .hero__tag {
+    animation: motion-hero 500ms var(--motion-enter) backwards;
+  }
+
+  .hero__copy .hero__title { animation-delay: 45ms; }
+  .hero__copy .hero__text { animation-delay: 90ms; }
+  .hero__copy .hero__search { animation-delay: 125ms; }
+  .hero__copy .hero__browse { animation-delay: 155ms; }
+  .hero__media { animation-delay: 60ms; }
+  .hero__tag { animation-delay: 185ms; }
+
+  .hero__image,
+  .pcard__media img {
+    transition: transform 560ms var(--motion-enter);
+  }
+
+  [data-reveal='pending'] {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  [data-reveal='pending']:focus-within {
+    opacity: 1;
+    translate: none;
+  }
+
+  [data-reveal='visible'] {
+    animation: motion-hero 480ms var(--motion-enter) backwards;
+  }
+
+  :is(.catalog__grid > .pcard, .orders > .order-card, .cart-list > .cart-row):nth-child(-n+8),
+  #catalog-results > :is(.empty-state, .error-state) {
+    animation: motion-in 350ms var(--entry-delay, 0ms) var(--motion-enter) backwards;
+  }
+
+  :is(.catalog__grid > .pcard, .orders > .order-card, .cart-list > .cart-row):nth-child(2) { --entry-delay: 28ms; }
+  :is(.catalog__grid > .pcard, .orders > .order-card, .cart-list > .cart-row):nth-child(3) { --entry-delay: 56ms; }
+  :is(.catalog__grid > .pcard, .orders > .order-card, .cart-list > .cart-row):nth-child(4) { --entry-delay: 84ms; }
+  :is(.catalog__grid > .pcard, .orders > .order-card, .cart-list > .cart-row):nth-child(n+5) { --entry-delay: 112ms; }
+
+  .site-nav a::before {
+    scale: .35;
+    transition: scale 240ms var(--motion-enter), background-color var(--dur) var(--ease);
+  }
+
+  .site-nav a[aria-current='page']::before {
+    scale: 1;
+  }
+
+  .logo__mark,
+  .text-link > span[aria-hidden],
+  .icon-link > .icon,
+  .fav > .icon {
+    transition: transform 240ms var(--motion-enter);
+  }
+
+  .pcard__title,
+  .text-link,
+  .link-muted,
+  .field__label {
+    transition: color var(--dur) var(--ease);
+  }
+
+  .field:focus-within > .field__label {
+    color: var(--accent-text);
+  }
+
+  .btn:not(:disabled):active,
+  .icon-button:active .icon,
+  .fav:active .icon,
+  .menu-button:active .icon {
+    scale: .96;
+  }
+
+  .btn {
+    transition:
+      background-color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease),
+      color var(--dur) var(--ease),
+      box-shadow var(--dur) var(--ease),
+      scale 140ms var(--motion-enter),
+      transform 180ms var(--motion-enter);
+  }
+
+  :is(.fav, .btn--favorite).is-active > .icon {
+    animation: motion-pop 310ms var(--motion-enter);
+  }
+
+  .theme-toggle > .icon,
+  .menu-button > .icon {
+    animation: motion-icon 260ms var(--motion-enter);
+    transition: scale 160ms var(--ease);
+  }
+
+  .toast {
+    animation: motion-in 280ms var(--motion-enter) backwards;
+  }
+
+  .toast--leaving {
+    animation: motion-toast-out 180ms var(--motion-exit) both;
+  }
+
+  .receipt__badge .icon {
+    animation: motion-pop 430ms 100ms var(--motion-enter) backwards;
+  }
+
+  .form-alert:not([hidden]),
+  #contact-success:not([hidden]) {
+    animation: motion-in 230ms var(--motion-enter) backwards;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .logo:hover .logo__mark {
+      transform: translateY(-2px);
+    }
+
+    .icon-link:hover > .icon {
+      transform: translateY(-2px);
+    }
+
+    .text-link:hover > span[aria-hidden] {
+      transform: translate(2px, -2px);
+    }
+
+    .btn--primary:not(:disabled):hover {
+      box-shadow: 0 3px 0 var(--text);
+      transform: translateY(-2px);
+    }
+
+    .btn--primary:not(:disabled):active {
+      box-shadow: none;
+      transform: translateY(1px);
+    }
+
+    .pcard:not(.pcard--sold):is(:hover, :focus-within) .pcard__media img,
+    .hero__media:is(:hover, :focus-visible) .hero__image {
+      transform: scale(1.055);
+    }
+  }
+
+  @media (max-width: 980px) {
+    .site-nav {
+      display: flex;
+      pointer-events: none;
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 9px;
+      transition:
+        opacity 170ms var(--motion-exit),
+        translate 200ms var(--motion-exit),
+        visibility 0s 200ms;
+    }
+
+    body[data-menu='open'] .site-nav {
+      pointer-events: auto;
+      visibility: visible;
+      opacity: 1;
+      translate: none;
+      transition:
+        opacity 230ms var(--motion-enter),
+        translate 280ms var(--motion-enter),
+        visibility 0s;
+    }
+
+    body[data-menu='open'] .site-nav a {
+      animation: motion-in 310ms var(--motion-enter) backwards;
+    }
+
+    body[data-menu='open'] .site-nav a:nth-child(2) { animation-delay: 28ms; }
+    body[data-menu='open'] .site-nav a:nth-child(3) { animation-delay: 56ms; }
+    body[data-menu='open'] .site-nav a:nth-child(4) { animation-delay: 84ms; }
+
+    .filters[data-open='true'] .filters__body {
+      animation: motion-in 260ms var(--motion-enter) backwards;
+    }
+  }
+
+  @keyframes motion-fade {
+    from { opacity: .48; }
+    to { opacity: 1; }
+  }
+
+  @keyframes motion-in {
+    from { opacity: .24; translate: 0 8px; }
+    to { opacity: 1; translate: none; }
+  }
+
+  @keyframes motion-hero {
+    from { opacity: 0; translate: 0 12px; }
+    to { opacity: 1; translate: none; }
+  }
+
+  @keyframes motion-pop {
+    0% { opacity: .65; scale: .78; }
+    55% { opacity: 1; scale: 1.16; }
+    100% { opacity: 1; scale: 1; }
+  }
+
+  @keyframes motion-icon {
+    from { opacity: .35; rotate: -22deg; scale: .8; }
+    to { opacity: 1; rotate: 0deg; scale: 1; }
+  }
+
+  @keyframes motion-toast-out {
+    to { opacity: 0; translate: 0 6px; }
+  }
+}

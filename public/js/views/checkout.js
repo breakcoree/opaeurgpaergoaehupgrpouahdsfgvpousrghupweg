@@ -3,16 +3,17 @@ AT.views.checkout = function checkout() {
   const items = AT.store.cart.items();
   const subtotal = AT.store.cart.subtotal();
 
-  if (items.length === 0) {
+  const unavailable = items.some((item) => item.status === 'sold');
+  if (items.length === 0 || unavailable) {
     return {
       title: 'Оформление: AvitoType',
       html: `<section class="page"><div class="wrap">
         <div class="page-head"><p class="kicker">Заказ</p><h1 class="page-title">Оформление</h1></div>
         ${AT.views.emptyState({
-          title: 'Корзина пуста',
-          text: 'Сначала добавьте вещь из каталога.',
-          href: '#/catalog',
-          action: 'В каталог',
+          title: unavailable ? 'Часть вещей уже продана' : 'Корзина пуста',
+          text: unavailable ? 'Уберите проданные вещи из корзины.' : 'Сначала добавьте вещь из каталога.',
+          href: unavailable ? '#/cart' : '#/catalog',
+          action: unavailable ? 'В корзину' : 'В каталог',
         })}
       </div></section>`,
     };
@@ -38,7 +39,7 @@ AT.views.checkout = function checkout() {
         <div class="page-head">
           <p class="kicker">Заказ</p>
           <h1 class="page-title">Оформление</h1>
-          <p class="page-sub">Контакты, доставка и подтверждение. Оплата не подключена, это демо-проект.</p>
+          <p class="page-sub">Укажите контакты и выберите способ получения для расчёта стоимости.</p>
         </div>
 
         <form class="checkout-form" data-form="checkout" novalidate>
@@ -118,7 +119,7 @@ AT.views.checkout = function checkout() {
               </div>
 
               <div class="form-section">
-                <h2 class="form-section__title">Комментарий и согласие</h2>
+                <h2 class="form-section__title">Комментарий и подтверждение</h2>
                 <div class="field" data-field="comment">
                   <label class="field__label" for="checkout-comment">Комментарий</label>
                   <textarea class="textarea" id="checkout-comment" name="comment" maxlength="500" aria-describedby="error-comment"></textarea>
@@ -129,7 +130,7 @@ AT.views.checkout = function checkout() {
                 <div class="field" data-field="agreement">
                   <label class="checkbox">
                     <input type="checkbox" name="agreement" id="checkout-agreement" aria-describedby="error-agreement">
-                    <span>Согласен с условиями демо-проекта. Оплата и доставка не подключены.</span>
+                    <span>Подтверждаю данные заказа.</span>
                   </label>
                   <span class="field__error" id="error-agreement" data-error-for="agreement"></span>
                 </div>
@@ -143,7 +144,7 @@ AT.views.checkout = function checkout() {
               <div class="summary-row"><span>Доставка</span><span data-checkout-shipping>${initialShipping}</span></div>
               <div class="checkout-summary__total"><span>Итого</span><span data-checkout-total>${u.formatPrice(subtotal + courierShipping)}</span></div>
               <button class="btn btn--primary" type="submit" data-submit>Подтвердить заказ</button>
-              <p class="summary-note">Оплата не подключена. Заказ сохранится в демо-базе.</p>
+              <p class="summary-note">Заказ появится в личном кабинете. Оплата и доставка недоступны.</p>
             </aside>
           </div>
         </form>

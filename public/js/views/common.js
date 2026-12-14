@@ -23,17 +23,15 @@ AT.cache = AT.cache || { products: {} };
     return `<article class="pcard${sold ? ' pcard--sold' : ''}">
       <div class="pcard__media">
         <a href="${href}" aria-label="${u.escapeHtml(product.title)}, открыть карточку">
-          <img src="${u.escapeHtml(product.image)}" alt="${u.escapeHtml(product.alt)}" width="800" height="1000" loading="lazy" decoding="async">
+          <img src="${u.escapeHtml(product.image)}" alt="" width="800" height="1000" loading="lazy" decoding="async">
         </a>
-        ${sold ? '<span class="stamp">ПРОДАНО</span>' : ''}
         <button class="fav${favorite ? ' is-active' : ''}" type="button" data-action="toggle-fav" data-id="${u.escapeHtml(product.id)}" aria-pressed="${favorite}" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}: ${u.escapeHtml(product.title)}">
           ${u.icon('heart')}
         </button>
       </div>
       <div class="pcard__body">
-        <span class="pcard__code">${u.escapeHtml(product.code)}</span>
         <a class="pcard__title" href="${href}">${u.escapeHtml(product.title)}</a>
-        <span class="pcard__meta">${u.escapeHtml(product.size)} · состояние ${u.escapeHtml(product.condition)}</span>
+        <span class="pcard__meta">Размер ${u.escapeHtml(product.size)} · состояние ${u.escapeHtml(product.condition)}</span>
         <div class="pcard__foot">
           <span class="pcard__price">${u.formatPrice(product.price)}</span>
           <span class="tag ${sold ? 'tag--danger' : 'tag--ok'}">${sold ? 'Продано' : 'В наличии'}</span>

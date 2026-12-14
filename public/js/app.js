@@ -1,23 +1,27 @@
 (function () {
   const main = document.getElementById('app');
   let token = 0;
+  let loadingTimer;
 
   const routes = [
     { re: /^\/$/, name: 'home' },
     { re: /^\/catalog$/, name: 'catalog' },
     { re: /^\/product\/([^/]+)$/, name: 'product', params: ['id'] },
     { re: /^\/favorites$/, name: 'favorites' },
-    { re: /^\/cart$/, name: 'cart' },
-    { re: /^\/checkout$/, name: 'checkout' },
-    { re: /^\/success\/([^/]+)$/, name: 'success', params: ['id'] },
-    { re: /^\/orders$/, name: 'orders' },
+    { re: /^\/cart$/, name: 'cart', role: 'buyer' },
+    { re: /^\/checkout$/, name: 'checkout', role: 'buyer' },
+    { re: /^\/success\/([^/]+)$/, name: 'success', role: 'buyer', params: ['id'] },
+    { re: /^\/orders$/, name: 'orders', role: 'buyer' },
+    { re: /^\/account$/, name: 'account' },
+    { re: /^\/admin$/, name: 'admin', role: 'admin' },
     { re: /^\/about$/, name: 'about' },
     { re: /^\/contacts$/, name: 'contacts' },
-    { re: /^\/seller$/, name: 'seller' },
+    { re: /^\/seller$/, name: 'sellerDashboard', role: 'seller' },
+    { re: /^\/seller\/products\/([^/]+)\/edit$/, name: 'sellerEdit', params: ['id'], role: 'seller' },
+    { re: /^\/seller\/calculator$/, name: 'seller', role: 'seller' },
   ];
 
-  function parsePath() {
-    const raw = window.location.hash || '#/';
+  function parsePath(raw = window.location.hash || '#/') {
     let path = raw.slice(1);
     if (!path.startsWith('/')) path = `/${path}`;
     const queryIndex = path.indexOf('?');
@@ -37,19 +41,36 @@
           return match[index + 1];
         }
       });
-      return { name: route.name, params };
+      return { ...route, params };
     }
     return null;
+  }
+
+  function hasAccess(user, role) {
+    return !role || Boolean(user?.permissions?.includes(role));
+  }
+
+  function canVisit(user, path) {
+    if (!path?.startsWith('/')) return false;
+    const route = matchRoute(parsePath('#' + path));
+    return Boolean(route && hasAccess(user, route.role));
   }
 
   function setTitle(title) {
     document.title = title || 'AvitoType';
   }
 
-  function renderNotFound() {
-    main.innerHTML = AT.views.notFound();
-    setTitle('Страница не найдена: AvitoType');
-    AT.ui.afterRender(parsePath());
+  function commitPage(html, title, path) {
+    clearTimeout(loadingTimer);
+    main.innerHTML = html;
+    main.removeAttribute('aria-busy');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTitle(title);
+    AT.ui.afterRender(path);
+  }
+
+  function renderNotFound(path) {
+    commitPage(AT.views.notFound(), 'Страница не найдена: AvitoType', path);
   }
 
   async function render() {
@@ -57,34 +78,47 @@
     const path = parsePath();
     const route = matchRoute(path);
 
-    main.innerHTML = AT.views.loading();
-    window.scrollTo(0, 0);
+    clearTimeout(loadingTimer);
+    main.setAttribute('aria-busy', 'true');
+    AT.ui.closeMenu();
     AT.ui.setActiveNav(path);
+    loadingTimer = setTimeout(() => {
+      if (current !== token) return;
+      main.innerHTML = AT.views.loading();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }, 140);
 
     if (!route || typeof AT.views[route.name] !== 'function') {
-      if (current === token) renderNotFound();
+      if (current === token) renderNotFound(path);
       return;
     }
 
     try {
-      const result = await AT.views[route.name](...route.params);
+      const { user } = await AT.api.request('/api/auth/me');
+      let items = [];
+      if (hasAccess(user, 'buyer')) {
+        ({ items } = await AT.api.request('/api/cart'));
+      }
       if (current !== token) return;
-      main.innerHTML = result.html;
-      setTitle(result.title);
-      AT.ui.afterRender(path);
+      AT.store.setAccount(user, items);
+      const accountLink = document.getElementById('account-link');
+      accountLink.textContent = user ? 'Аккаунт' : 'Войти';
+      const result = !hasAccess(user, route.role)
+        ? AT.views.access(route.role, user, path)
+        : await AT.views[route.name](...route.params);
+      if (current !== token) return;
+      commitPage(result.html, result.title, path);
       if (typeof result.mount === 'function') result.mount();
     } catch (error) {
       if (current !== token) return;
       if (error instanceof AT.api.ApiError && error.status === 404) {
-        renderNotFound();
+        renderNotFound(path);
         return;
       }
       if (!(error instanceof AT.api.ApiError)) {
         console.error(error);
       }
-      main.innerHTML = AT.views.errorState(error);
-      setTitle('Ошибка: AvitoType');
-      AT.ui.afterRender(path);
+      commitPage(AT.views.errorState(error), 'Ошибка: AvitoType', path);
     }
   }
 
@@ -187,7 +221,7 @@
     }
     if (address.length > 160) fields.address = 'Адрес до 160 символов';
     if (comment.length > 500) fields.comment = 'Комментарий до 500 символов';
-    if (!el.agreement.checked) fields.agreement = 'Поставьте галочку согласия';
+    if (!el.agreement.checked) fields.agreement = 'Подтвердите данные заказа';
 
     if (Object.keys(fields).length > 0) {
       Object.entries(fields).forEach(([key, message]) => setFieldError(form, key, message));
@@ -208,7 +242,6 @@
         customer: { name, phone, email, city, address, comment },
         delivery,
       });
-      AT.store.cart.clear();
       AT.app.navigate(`#/success/${order.id}`);
     } catch (error) {
       if (error instanceof AT.api.ApiError && error.fields) {
@@ -365,30 +398,36 @@
     const id = element.dataset.id || '';
     if (!id) return;
 
-    if (action === 'add-cart') {
-      let product = AT.cache.products[id];
-      if (!product) {
-        product = await AT.api.getProduct(id);
-        AT.cache.products[id] = product;
-      }
-      if (product.status === 'sold') {
-        AT.ui.toast('Эта вещь уже продана', 'error');
+    if (action === 'add-cart' || action === 'remove-cart') {
+      if (!AT.store.user) {
+        AT.app.navigate('#/account?next=' + encodeURIComponent(parsePath()));
         return;
       }
-      const added = AT.store.cart.add(product);
-      if (added) {
-        AT.ui.toast(`${product.title}: в корзине`, 'success');
-        updateCartButtons(id, true);
-      } else {
-        AT.ui.toast('Эта вещь уже в корзине', 'info');
+      if (!hasAccess(AT.store.user, 'buyer')) {
+        AT.ui.toast('Корзина недоступна для вашей роли', 'error');
+        return;
       }
-      return;
-    }
-
-    if (action === 'remove-cart') {
-      AT.store.cart.remove(id);
-      AT.ui.toast('Вещь убрана из корзины', 'success');
-      await render();
+      const user = AT.store.user;
+      const adding = action === 'add-cart';
+      element.disabled = true;
+      try {
+        const { items } = await AT.api.request('/api/cart/' + encodeURIComponent(id), {
+          method: adding ? 'PUT' : 'DELETE',
+        });
+        if (AT.store.user?.id !== user.id) return;
+        AT.store.setAccount(user, items);
+        AT.ui.toast(adding ? 'Вещь добавлена в корзину' : 'Вещь убрана из корзины', 'success');
+        if (adding) updateCartButtons(id, true);
+        else await render();
+      } catch (error) {
+        if (error.status === 401) {
+          AT.app.navigate('#/account?next=' + encodeURIComponent(parsePath()));
+        } else {
+          AT.ui.toast(error.message, 'error');
+        }
+      } finally {
+        element.disabled = AT.store.cart.has(id) && adding;
+      }
       return;
     }
 
@@ -489,8 +528,9 @@
     const skip = document.getElementById('skip-link');
     if (skip) {
       skip.addEventListener('click', () => {
-        window.scrollTo(0, 0);
-        AT.ui.focusHeading();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (main.querySelector('h1')) AT.ui.focusHeading();
+        else main.focus();
       });
     }
     render();
@@ -500,6 +540,7 @@
 
   AT.app = {
     render,
+    canVisit,
     refresh: render,
     navigate(hash) {
       const next = hash.startsWith('#') ? hash : `#${hash}`;

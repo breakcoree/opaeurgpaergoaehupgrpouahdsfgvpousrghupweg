@@ -43,7 +43,7 @@ AT.views.success = async function success(orderId) {
           <div class="summary-row"><span>Товары</span><span>${u.formatPrice(order.subtotal)}</span></div>
           <div class="summary-row"><span>Доставка</span><span>${order.shipping === 0 ? 'бесплатно' : u.formatPrice(order.shipping)}</span></div>
           <div class="receipt__total"><span>Итого</span><span>${u.formatPrice(order.total)}</span></div>
-          <p class="demo-note">Оплата и доставка не подключены. Заказ сохранён в демо-базе.</p>
+          <p class="info-note">Заказ сохранён в разделе «Мои заказы». Оплата и доставка недоступны.</p>
 
           <div class="receipt__actions">
             <a class="btn btn--primary" href="#/orders">Мои заказы</a>

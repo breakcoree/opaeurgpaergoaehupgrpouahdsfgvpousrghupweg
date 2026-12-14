@@ -1,5 +1,5 @@
 AT.views.catalog = (function () {
-  const state = {
+  const defaults = {
     q: '',
     category: '',
     size: '',
@@ -7,7 +7,44 @@ AT.views.catalog = (function () {
     status: '',
     sort: 'new',
   };
+  const filtersByName = {
+    category: ['Категория', [['', 'Все'], ['outerwear', 'Верхняя одежда'], ['knitwear', 'Трикотаж'], ['bottoms', 'Брюки и джинсы'], ['shoes', 'Обувь'], ['accessories', 'Аксессуары']]],
+    size: ['Размер', [['', 'Все'], ['M', 'M'], ['L', 'L'], ['32', '32'], ['43', '43'], ['OS', 'Единый']]],
+    condition: ['Состояние', [['', 'Все'], ['A', 'A'], ['B', 'B'], ['C', 'C']]],
+    status: ['Наличие', [['', 'Все'], ['available', 'В наличии'], ['sold', 'Продано']]],
+  };
+  const sorts = [
+    ['new', 'Сначала новые'],
+    ['price-asc', 'Сначала дешёвые'],
+    ['price-desc', 'Сначала дорогие'],
+  ];
+  let state = { ...defaults };
   let loadToken = 0;
+  let searchTimer;
+
+  function readQuery() {
+    const query = new URLSearchParams(location.hash.split('?').slice(1).join('?'));
+    state = { ...defaults, q: (query.get('q') || '').trim().slice(0, 80) };
+    for (const [name, [, options]] of Object.entries(filtersByName)) {
+      if (options.some(([value]) => value === query.get(name))) state[name] = query.get(name);
+    }
+    if (sorts.some(([value]) => value === query.get('sort'))) state.sort = query.get('sort');
+  }
+
+  function writeQuery() {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(state)) {
+      if (value !== defaults[name]) query.set(name, value);
+    }
+    history.replaceState(history.state, '', query.size ? `#/catalog?${query}` : '#/catalog');
+  }
+
+  function updateSearchState(filters) {
+    writeQuery();
+    const count = Object.keys(filtersByName).filter((name) => state[name]).length;
+    const label = filters.querySelector('.filters__title');
+    label.textContent = count ? `Фильтры (${count})` : 'Фильтры';
+  }
 
   function chip(name, value, label) {
     const active = state[name] === value ? 'checked' : '';
@@ -25,12 +62,7 @@ AT.views.catalog = (function () {
   }
 
   function sortOptions() {
-    const options = [
-      ['new', 'Сначала новые'],
-      ['price-asc', 'Сначала дешёвые'],
-      ['price-desc', 'Сначала дорогие'],
-    ];
-    return options
+    return sorts
       .map(([value, label]) => `<option value="${value}" ${state.sort === value ? 'selected' : ''}>${label}</option>`)
       .join('');
   }
@@ -44,14 +76,14 @@ AT.views.catalog = (function () {
     const body = count === 0
       ? `<div class="empty-state">
           <h2>Под фильтры ничего не подошло</h2>
-          <p>Попробуйте изменить запрос или сбросить фильтры.</p>
+          <p>Ойй... склад всё перерыл и ничиво не нашол &gt;~&lt; Попробуй поменять запрос или сбросить фильтры, ладненько?</p>
           <div class="empty-state__actions">
             <button class="btn btn--ghost" type="button" data-filters-reset>Сбросить фильтры</button>
           </div>
         </div>`
       : `<div class="catalog__grid">${cards}</div>`;
 
-    return `<p class="catalog__count" id="catalog-count" role="status">Найдено: ${countText}</p>${body}`;
+    return `<p class="catalog__count" id="catalog-count">Найдено: ${countText}</p>${body}`;
   }
 
   function loadingHtml() {
@@ -62,7 +94,7 @@ AT.views.catalog = (function () {
         <div class="skeleton skeleton--title"></div>
       </div>`
     )).join('');
-    return `<p class="catalog__count" role="status">Загрузка каталога...</p><div class="catalog__grid">${cards}</div>`;
+    return `<p class="catalog__count">Загрузка каталога...</p><div class="catalog__grid">${cards}</div>`;
   }
 
   function errorHtml(error) {
@@ -82,7 +114,7 @@ AT.views.catalog = (function () {
         <div class="page-head">
           <p class="kicker">Дроп 001 / 26SS</p>
           <h1 class="page-title">Каталог</h1>
-          <p class="page-sub">Позиции первого дропа. Поиск и фильтры работают по серверу, наличие обновляется после заказов.</p>
+          <p class="page-sub">Найдите вещь по названию или выберите категорию, размер и состояние.</p>
         </div>
 
         <div class="catalog__bar">
@@ -90,7 +122,7 @@ AT.views.catalog = (function () {
             <label class="field__label" for="catalog-search">Поиск по каталогу</label>
             <div class="search">
               ${u.icon('search')}
-              <input class="input" id="catalog-search" type="search" placeholder="Название или описание" value="${u.escapeHtml(state.q)}" autocomplete="off">
+              <input class="input" id="catalog-search" type="search" placeholder="Название или описание" maxlength="80" value="${u.escapeHtml(state.q)}" autocomplete="off">
             </div>
           </div>
           <div class="sort">
@@ -106,47 +138,45 @@ AT.views.catalog = (function () {
               <button class="btn btn--ghost btn--small filter-toggle" type="button" data-filters-toggle aria-expanded="false" aria-controls="filters-body">Показать</button>
             </div>
             <div class="filters__body" id="filters-body">
-              ${group('category', 'Категория', [['', 'Все'], ['outerwear', 'Верх'], ['knitwear', 'Трикотаж'], ['bottoms', 'Низ'], ['shoes', 'Обувь'], ['accessories', 'Аксессуары']])}
-              ${group('size', 'Размер', [['', 'Все'], ['M', 'M'], ['L', 'L'], ['32', '32'], ['43', '43'], ['OS', 'OS']])}
-              ${group('condition', 'Состояние', [['', 'Все'], ['A', 'A'], ['B', 'B'], ['C', 'C']])}
-              ${group('status', 'Наличие', [['', 'Все'], ['available', 'В наличии'], ['sold', 'Продано']])}
+              ${Object.entries(filtersByName).map(([name, [title, options]]) => group(name, title, options)).join('')}
               <button class="btn btn--ghost btn--small filters__reset" type="button" data-filters-reset>Сбросить фильтры</button>
             </div>
           </aside>
 
-          <div class="catalog__results" id="catalog-results">${results}</div>
+          <div class="catalog__results"><p class="sr-only" id="catalog-status" role="status"></p><div id="catalog-results">${results}</div></div>
         </div>
       </div>
     </section>`;
   }
 
   async function load() {
+    clearTimeout(searchTimer);
     const token = ++loadToken;
     const results = document.getElementById('catalog-results');
     if (!results) return;
-    results.innerHTML = loadingHtml();
+    const status = document.getElementById('catalog-status');
+    status.textContent = 'Загрузка каталога';
+    results.setAttribute('aria-busy', 'true');
+    const loadingTimer = setTimeout(() => {
+      if (token === loadToken && results.isConnected) results.innerHTML = loadingHtml();
+    }, 140);
     try {
       const data = await AT.api.getProducts({ ...state });
-      if (token !== loadToken) return;
+      if (token !== loadToken || !results.isConnected) return;
       AT.cache.products = {
         ...AT.cache.products,
         ...Object.fromEntries(data.items.map((product) => [product.id, product])),
       };
       results.innerHTML = resultsHtml(data);
+      status.textContent = results.querySelector('#catalog-count').textContent;
     } catch (error) {
-      if (token !== loadToken) return;
+      if (token !== loadToken || !results.isConnected) return;
+      status.textContent = '';
       results.innerHTML = errorHtml(error);
+    } finally {
+      clearTimeout(loadingTimer);
+      if (token === loadToken) results.removeAttribute('aria-busy');
     }
-  }
-
-  function resetFilters() {
-    state.q = '';
-    state.category = '';
-    state.size = '';
-    state.condition = '';
-    state.status = '';
-    state.sort = 'new';
-    AT.app.render();
   }
 
   function mount() {
@@ -155,28 +185,41 @@ AT.views.catalog = (function () {
     const filters = document.getElementById('catalog-filters');
     const results = document.getElementById('catalog-results');
 
-    if (search) {
-      search.addEventListener(
-        'input',
-        AT.utils.debounce(() => {
-          state.q = search.value.trim();
-          load();
-        }, 250),
-      );
+    function resetFilters() {
+      state = { ...defaults };
+      search.value = state.q;
+      sort.value = state.sort;
+      filters.querySelectorAll('[data-filter]').forEach((input) => {
+        input.checked = input.value === state[input.name];
+      });
+      updateSearchState(filters);
+      search.focus();
+      load();
     }
 
-    if (sort) {
-      sort.addEventListener('change', () => {
-        state.sort = sort.value;
-        load();
-      });
-    }
+    updateSearchState(filters);
+    search.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      ++loadToken;
+      state.q = search.value.trim();
+      writeQuery();
+      searchTimer = setTimeout(() => {
+        if (search.isConnected) load();
+      }, 250);
+    });
+
+    sort.addEventListener('change', () => {
+      state.sort = sort.value;
+      writeQuery();
+      load();
+    });
 
     if (filters) {
       filters.addEventListener('change', (event) => {
         const input = event.target.closest('[data-filter]');
         if (!input) return;
         state[input.dataset.filter] = input.value;
+        updateSearchState(filters);
         load();
       });
 
@@ -200,7 +243,7 @@ AT.views.catalog = (function () {
         if (event.target.closest('[data-catalog-retry]')) {
           await load();
           const search = document.getElementById('catalog-search');
-          if (search) search.focus();
+          if (search?.isConnected) search.focus();
           return;
         }
         if (event.target.closest('[data-filters-reset]')) {
@@ -211,6 +254,9 @@ AT.views.catalog = (function () {
   }
 
   return async function catalog() {
+    clearTimeout(searchTimer);
+    ++loadToken;
+    readQuery();
     const data = await AT.api.getProducts({ ...state });
     AT.cache.products = {
       ...AT.cache.products,

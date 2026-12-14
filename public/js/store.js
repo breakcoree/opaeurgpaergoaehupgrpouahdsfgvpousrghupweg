@@ -1,13 +1,14 @@
 AT.store = (function () {
   const KEYS = {
     client: 'at.client.v1',
-    cart: 'at.cart.v1',
     favorites: 'at.favorites.v1',
     theme: 'at.theme',
   };
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   let cachedClientId = null;
+  let user = null;
+  let cart = [];
 
   function notify() {
     document.dispatchEvent(new CustomEvent('at:store'));
@@ -76,55 +77,12 @@ AT.store = (function () {
     return cachedClientId;
   }
 
-  function isCartItem(item) {
-    return Boolean(
-      item &&
-        typeof item.productId === 'string' &&
-        typeof item.title === 'string' &&
-        typeof item.code === 'string' &&
-        Number.isFinite(item.price),
-    );
-  }
-
   function cartItems() {
-    const stored = readJson(KEYS.cart, []);
-    if (!Array.isArray(stored)) return [];
-    return stored.filter(isCartItem);
+    return cart;
   }
 
   function cartHas(productId) {
-    return cartItems().some((item) => item.productId === productId);
-  }
-
-  function addToCart(product) {
-    const items = cartItems();
-    if (items.some((item) => item.productId === product.id)) {
-      return false;
-    }
-    items.push({
-      productId: product.id,
-      title: product.title,
-      code: product.code,
-      price: product.price,
-      size: product.size,
-      condition: product.condition,
-      image: product.image,
-      alt: product.alt,
-      addedAt: new Date().toISOString(),
-    });
-    writeJson(KEYS.cart, items);
-    return true;
-  }
-
-  function removeFromCart(productId) {
-    writeJson(
-      KEYS.cart,
-      cartItems().filter((item) => item.productId !== productId),
-    );
-  }
-
-  function clearCart() {
-    writeJson(KEYS.cart, []);
+    return cart.some((item) => item.productId === productId);
   }
 
   function favoriteIds() {
@@ -166,12 +124,17 @@ AT.store = (function () {
     get clientId() {
       return getClientId();
     },
+    get user() {
+      return user;
+    },
+    setAccount(next, items = []) {
+      user = next;
+      cart = items;
+      notify();
+    },
     cart: {
       items: cartItems,
       has: cartHas,
-      add: addToCart,
-      remove: removeFromCart,
-      clear: clearCart,
       count() {
         return cartItems().length;
       },

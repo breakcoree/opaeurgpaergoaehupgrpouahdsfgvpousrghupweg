@@ -1,5 +1,9 @@
 AT.ui = (function () {
+  const mobile = window.matchMedia('(max-width: 980px)');
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let menuOpen = false;
+  let revealObserver;
+  const countAnimations = new WeakMap();
 
   function byId(id) {
     return document.getElementById(id);
@@ -10,7 +14,7 @@ AT.ui = (function () {
     document.documentElement.dataset.theme = value;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', value === 'light' ? '#F2EEE3' : '#111110');
+      meta.setAttribute('content', value === 'light' ? '#F7F5F0' : '#141413');
     }
     const button = byId('theme-toggle');
     if (button) {
@@ -28,20 +32,24 @@ AT.ui = (function () {
     return count > 0 ? `${base}, ${count} ${word}` : base;
   }
 
-  function updateCounts() {
-    const fav = AT.store.favorites.count();
-    const cart = AT.store.cart.count();
-    const favCount = byId('fav-count');
-    const cartCount = byId('cart-count');
+  function updateCount(element, count) {
+    if (!element) return;
+    const value = String(count);
+    const changed = element.textContent !== value;
+    element.textContent = value;
+    element.hidden = count === 0;
+    if (!changed || !count || !motion.matches || !element.animate) return;
 
-    if (favCount) {
-      favCount.textContent = String(fav);
-      favCount.hidden = fav === 0;
-    }
-    if (cartCount) {
-      cartCount.textContent = String(cart);
-      cartCount.hidden = cart === 0;
-    }
+    countAnimations.get(element)?.cancel();
+    countAnimations.set(element, element.animate(
+      [{ transform: 'scale(.82)' }, { transform: 'scale(1.16)', offset: 0.55 }, { transform: 'scale(1)' }],
+      { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    ));
+  }
+
+  function updateCounts() {
+    updateCount(byId('fav-count'), AT.store.favorites.count());
+    updateCount(byId('cart-count'), AT.store.cart.count());
 
     const favLink = byId('fav-link');
     const cartLink = byId('cart-link');
@@ -85,12 +93,22 @@ AT.ui = (function () {
     while (region.children.length > 3) {
       region.firstElementChild.remove();
     }
-    setTimeout(() => item.remove(), 4200);
+    setTimeout(() => {
+      if (!item.isConnected || !motion.matches) {
+        item.remove();
+        return;
+      }
+      item.classList.add('toast--leaving');
+      setTimeout(() => item.remove(), 180);
+    }, 4200);
   }
 
   function openMenu() {
     menuOpen = true;
     document.body.dataset.menu = 'open';
+    byId('site-nav').inert = false;
+    byId('app').inert = true;
+    document.querySelector('.site-footer').inert = true;
     const button = byId('menu-toggle');
     const text = byId('menu-toggle-text');
     if (button) {
@@ -106,6 +124,10 @@ AT.ui = (function () {
     const wasOpen = menuOpen;
     menuOpen = false;
     document.body.removeAttribute('data-menu');
+    byId('site-nav').inert = mobile.matches;
+    const app = byId('app');
+    app.inert = app.hasAttribute('aria-busy');
+    document.querySelector('.site-footer').inert = false;
     const button = byId('menu-toggle');
     const text = byId('menu-toggle-text');
     if (button) {
@@ -121,10 +143,30 @@ AT.ui = (function () {
     else openMenu();
   }
 
+  function revealHomeSections() {
+    revealObserver?.disconnect();
+    if (!motion.matches || !('IntersectionObserver' in window)) return;
+    const sections = document.querySelectorAll('#app > .hero ~ section');
+    if (!sections.length) return;
+    revealObserver = new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.dataset.reveal = 'visible';
+        observer.unobserve(target);
+      }
+    }, { threshold: 0.04 });
+
+    for (const section of sections) {
+      section.dataset.reveal = 'pending';
+      revealObserver.observe(section);
+    }
+  }
+
   function afterRender(path) {
     updateCounts();
     setActiveNav(path);
     closeMenu();
+    revealHomeSections();
     focusHeading();
   }
 
@@ -162,9 +204,7 @@ AT.ui = (function () {
       link.addEventListener('click', () => closeMenu());
     });
 
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 900) closeMenu();
-    });
+    mobile.addEventListener('change', () => closeMenu());
   }
 
   return {

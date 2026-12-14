@@ -24,19 +24,26 @@ AT.views.product = async function product(id) {
     title: `${item.title}: AvitoType`,
     html: `<section class="page">
       <div class="wrap">
+        <a class="link-muted product__back" href="#/catalog">← Каталог</a>
         <div class="product">
           <div class="product__media">
             <img src="${u.escapeHtml(item.image)}" alt="${u.escapeHtml(item.alt)}" width="800" height="1000" fetchpriority="high" decoding="async">
-            ${sold ? '<span class="stamp">ПРОДАНО</span>' : ''}
           </div>
 
           <div class="product__info">
-            <a class="link-muted product__back" href="#/catalog">Назад в каталог</a>
             <p class="product__code">${u.escapeHtml(item.code)} · ${u.escapeHtml(item.drop)}</p>
             <h1 class="product__title">${u.escapeHtml(item.title)}</h1>
             <p class="product__price">${u.formatPrice(item.price)}</p>
             <p class="product__status"><span class="tag ${sold ? 'tag--danger' : 'tag--ok'}">${sold ? 'Продано' : 'В наличии'}</span></p>
             <p class="product__desc">${u.escapeHtml(item.description)}</p>
+
+            <div class="product__actions">
+              ${addButton}
+              <button class="btn btn--ghost btn--favorite${favorite ? ' is-active' : ''}" type="button" data-action="toggle-fav" data-id="${u.escapeHtml(item.id)}" aria-pressed="${favorite}" aria-label="${favorite ? 'В избранном' : 'В избранное'}: ${u.escapeHtml(item.title)}">
+                ${u.icon('heart')}
+                ${favorite ? 'В избранном' : 'В избранное'}
+              </button>
+            </div>
 
             <div class="inventory">
               <div class="inventory__row"><span>Размер</span><span>${u.escapeHtml(item.size)}</span></div>
@@ -55,15 +62,7 @@ AT.views.product = async function product(id) {
               ${measurements}
             </div>
 
-            <div class="product__actions">
-              ${addButton}
-              <button class="btn btn--ghost btn--favorite${favorite ? ' is-active' : ''}" type="button" data-action="toggle-fav" data-id="${u.escapeHtml(item.id)}" aria-pressed="${favorite}" aria-label="${favorite ? 'В избранном' : 'В избранное'}: ${u.escapeHtml(item.title)}">
-                ${u.icon('heart')}
-                ${favorite ? 'В избранном' : 'В избранное'}
-              </button>
-            </div>
-
-            <p class="demo-note product__note">Демо-проект: оплата и доставка не подключены. Замеры и дефекты восстановлены по фото.</p>
+            <p class="info-note product__note">Оплата и доставка на сайте недоступны.</p>
           </div>
         </div>
       </div>

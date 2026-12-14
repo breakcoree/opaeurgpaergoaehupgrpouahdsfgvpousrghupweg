@@ -73,6 +73,7 @@ AT.api = (function () {
 
   return {
     ApiError,
+    request,
     getProducts(params = {}) {
       return request(`/api/products${query(params)}`);
     },
